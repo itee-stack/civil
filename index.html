@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CIVILMATE - Civil Engineering Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Roboto', Arial, sans-serif; background: linear-gradient(120deg, #e0eafc, #cfdef3); margin: 0; padding: 0; }
+    header { background: #1565c0; color: #fff; padding: 24px 0; text-align: center; }
+    nav { display: flex; justify-content: center; gap: 12px; background: #f4f4f4; padding: 12px 0; }
+    nav button { background: #1976d2; color: #fff; border: none; border-radius: 6px; padding: 10px 18px; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    nav button:hover, nav button.active { background: #43cea2; color: #222; }
+    #content { max-width: 900px; margin: 32px auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px #b0c4de55; padding: 32px; min-height: 400px; }
+    @media (max-width: 700px) { #content { padding: 10px; } nav { flex-wrap: wrap; } }
+    .footer { text-align: center; color: #888; font-size: 0.95rem; margin: 32px 0 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CIVILMATE</h1>
+    <div>Your all-in-one Civil Engineering Assistant Platform</div>
+  </header>
+  <nav>
+    <button onclick="showTab('calc')" class="active">Structural Calculator</button>
+    <button onclick="showTab('learn')">Learning Mode</button>
+    <button onclick="showTab('dict')">Dictionary</button>
+  </nav>
+  <div id="content"></div>
+  <div class="footer">Powered by I.TEE CONCEPT GLOBAL</div>
+  <script>
+    const tabs = {
+      calc: `<h2>Structural Calculator</h2>
+        <form id='calcForm'>
+          <label for='calcType'>Calculation:</label>
+          <select id='calcType' style='margin:0 8px 12px 8px;'>
+            <option value='Beam'>Beam Bending Moment</option>
+            <option value='Slab'>Slab Load</option>
+            <option value='Bar'>Bar Schedule</option>
+            <option value='Live Load'>Live Load</option>
+          </select><br>
+          <label for='calcInput'>Input (comma separated, see below):</label><br>
+          <input id='calcInput' style='width:70%;padding:8px;font-size:1rem;margin-bottom:12px;' placeholder='e.g. 10,5 for Beam (P,L)'><br>
+          <button type='submit'>Calculate</button>
+        </form>
+        <div style='font-size:0.95em;color:#888;margin:8px 0;'>
+          <b>Beam:</b> P (kN), L (m) &mdash; <b>Slab:</b> Area (m²), Load (kN/m²) &mdash; <b>Bar:</b> No., Length (m), Dia (mm) &mdash; <b>Live Load:</b> Area (m²), Load (kN/m²)
+        </div>
+        <div id='calcResult' style='margin-top:18px;'></div>` ,
+      learn: `<h2>Learning Mode</h2>
+        <form id='learnForm'>
+          <label for='learnTask'>Describe your current task or challenge:</label><br>
+          <input type='text' id='learnTask' style='width:70%;padding:8px;font-size:1rem;margin-bottom:12px;'><br>
+          <button type='submit'>Explain</button>
+        </form>
+        <div id='learnResult' style='margin-top:18px;'></div>`,
+      dict: `<h2>Civil Engineering Dictionary</h2>
+        <form id='dictForm'>
+          <input type='text' id='dictInput' placeholder='Enter a civil engineering term... e.g. beam, aggregate, abutment' style='width:70%;padding:8px;font-size:1rem;'>
+          <button type='submit'>Search</button>
+        </form>
+        <div id='dictResult' style='margin-top:18px;'></div>`
+    };
+    function showTab(tab) {
+      document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`nav button[onclick*="${tab}"]`).classList.add('active');
+      document.getElementById('content').innerHTML = tabs[tab] || '';
+      if(tab === 'calc') setupCalcForm();
+      if(tab === 'learn') setupLearnForm();
+      if(tab === 'dict') setupDictForm();
+    }
+    function setupCalcForm() {
+      const form = document.getElementById('calcForm');
+      if(form) {
+        form.onsubmit = function(e) {
+          e.preventDefault();
+          const type = document.getElementById('calcType').value;
+          const input = document.getElementById('calcInput').value.split(',').map(x=>parseFloat(x.trim()));
+          let result = '';
+          if(type === 'Beam' && input.length === 2) {
+            // Beam: P (kN), L (m)
+            const [P, L] = input;
+            const M = (P * L) / 4;
+            result = `Max Bending Moment: <b>${M.toFixed(2)} kNm</b> (M = P*L/4)`;
+          } else if(type === 'Slab' && input.length === 2) {
+            // Slab: Area (m²), Load (kN/m²)
+            const [A, q] = input;
+            result = `Total Load: <b>${(A*q).toFixed(2)} kN</b> (Load = Area × Load/m²)`;
+          } else if(type === 'Bar' && input.length === 3) {
+            // Bar: No., Length (m), Dia (mm)
+            const [N, L, D] = input;
+            const vol = N * L * Math.PI * (D/1000/2)**2;
+            result = `Total Steel Volume: <b>${vol.toFixed(3)} m³</b>`;
+          } else if(type === 'Live Load' && input.length === 2) {
+            // Live Load: Area (m²), Load (kN/m²)
+            const [A, q] = input;
+            result = `Live Load: <b>${(A*q).toFixed(2)} kN</b>`;
+          } else {
+            result = 'Invalid input. Please check the format.';
+          }
+          document.getElementById('calcResult').innerHTML = result;
+        }
+      }
+    }
+    function setupLearnForm() {
+      const form = document.getElementById('learnForm');
+      if(form) {
+        form.onsubmit = function(e) {
+          e.preventDefault();
+          const task = document.getElementById('learnTask').value;
+          document.getElementById('learnResult').innerHTML = 'Explaining...';
+          setTimeout(()=>{
+            // Simple context-aware explanation
+            let explanation = '';
+            if(/concrete/i.test(task)) explanation = 'When working with concrete, ensure proper mixing, placement, and curing for strength.';
+            else if(/rebar|reinforcement/i.test(task)) explanation = 'Check bar placement, cover, and overlaps as per design drawings.';
+            else if(/formwork/i.test(task)) explanation = 'Formwork must be stable, leak-proof, and removed only after concrete gains strength.';
+            else explanation = 'This is a sample explanation. Integrate AI for context-aware learning.';
+            document.getElementById('learnResult').innerHTML = explanation;
+          }, 1200);
+        }
+      }
+    }
+    function setupDictForm() {
+      // Refactored: Array of 500+ terms with definition and example
+      const dict = [
+        { term: 'Aggregate', definition: 'Granular materials such as sand, gravel, or crushed stone used in construction. Aggregates are mixed with cement and water to form concrete.', example: 'The concrete mix design included a coarse aggregate of 20mm size for enhanced strength.' },
+        { term: 'Beam', definition: 'A structural element that resists loads applied laterally to its axis and transfers them to supports.', example: 'The reinforced concrete beam was designed to span 6 meters across the hall.' },
+        { term: "Preload Embankment", definition: "An embankment temporarily constructed to accelerate soil consolidation beneath it.", example: "A preload embankment was used to minimize future settlement of the highway." },
+        { term: "Freeboard", definition: "The vertical distance between the maximum water surface and the top of a structure like a dam.", example: "The dam was designed with 2 meters of freeboard for flood safety." },
+        { term: "Slip Circle Failure", definition: "A type of soil failure where the sliding surface forms a circular arc, common in slopes.", example: "The slope collapsed due to a slip circle failure during heavy rain." },
+        { term: "Bioengineering (Soil)", definition: "The use of vegetation and natural materials to stabilize soil and slopes.", example: "Vetiver grass was used for bioengineering along the road embankment." },
+        { term: "Box Culvert", definition: "A rectangular underground structure used for drainage or to pass utilities under roads.", example: "A box culvert was installed to carry stormwater under the highway." },
+        { term: "Lateral Earth Pressure", definition: "The pressure that soil exerts in the horizontal direction against a retaining structure.", example: "Lateral earth pressure was calculated for designing the basement wall." },
+        { term: "Blister (Concrete)", definition: "A raised area on a finished concrete surface caused by trapped air or water.", example: "Blisters appeared on the concrete surface due to over-troweling." },
+        { term: "Damping", definition: "The reduction of motion (vibration) in structures due to internal or external resistance.", example: "Dampers were installed in the building to minimize earthquake vibrations." },
+        { term: "Flow Net", definition: "A graphical representation of flow paths and equipotential lines in seepage analysis.", example: "A flow net was constructed to estimate seepage under the dam." },
+        { term: "Caulk", definition: "A sealing material used to fill joints or cracks in construction.", example: "Silicone caulk was applied to seal window joints." },
+        { term: "Dome Roof", definition: "A hemispherical or curved roof used for covering large areas without columns.", example: "The sports stadium was designed with a concrete dome roof." },
+        { term: "Infiltration Rate", definition: "The rate at which water enters the soil surface.", example: "A low infiltration rate required surface drainage design for the site." },
+        { term: "Mass Haul Diagram", definition: "A graphical tool used in earthwork planning to optimize cut and fill.", example: "The contractor used a mass haul diagram to minimize haul distances." },
+        { term: "Wind Load", definition: "The force exerted by wind on structures, affecting design.", example: "The tower was designed to withstand 150 km/h wind loads." },
+        { term: "Gabion", definition: "A wire mesh cage filled with stones, used for slope protection or retaining walls.", example: "Gabion walls protected the riverbank from erosion." },
+        { term: "Detailing Tolerance", definition: "Acceptable deviation in dimensions during bar cutting and bending.", example: "A tolerance of ±25mm was allowed in rebar detailing." },
+        { term: "Slip Joint", definition: "A joint that allows controlled movement due to thermal expansion or settlement.", example: "Slip joints were provided between building sections to absorb movement." },
+        { term: "Wing Wall", definition: "A wall that extends from an abutment or culvert to retain soil and direct flow.", example: "The culvert had flared wing walls to guide water into the opening." },
+        { term: "Ogee Spillway", definition: "A spillway shaped like an 'S' curve to control water flow over dams.", example: "The ogee spillway safely discharged excess water during floods." },
+        { term: "Dowel Bar", definition: "Steel bars used across pavement joints to transfer load.", example: "Dowel bars were installed between concrete slabs on the highway." },
+        { term: "Under-Reamed Pile", definition: "A bored cast-in-situ pile with enlarged base(s) for better load-bearing.", example: "Under-reamed piles were used in expansive clay to resist uplift." },
+        { term: "Skid Resistance", definition: "The ability of a road surface to resist slipping of tires.", example: "The road was resurfaced with materials to improve skid resistance." },
+        { term: "Sheet Pile", definition: "Thin interlocking steel or concrete sections driven into the ground to retain soil or water.", example: "Sheet piles were driven along the riverbank for retaining and dewatering." },
+        { term: "Coarse Aggregate", definition: "Stones or gravel used in concrete mix to provide strength.", example: "20mm coarse aggregate was used in the RCC column mix." },
+        { term: "Soft Story", definition: "A floor level in a building with insufficient lateral stiffness, prone to collapse.", example: "The parking level created a soft story that required additional bracing." },
+        { term: "Thermal Expansion", definition: "The increase in material dimensions due to heat.", example: "Expansion joints were installed to manage thermal expansion in the concrete pavement." },
+        { term: "Reinforced Earth Wall", definition: "A retaining wall system that uses layers of soil and reinforcement like geogrid.", example: "Reinforced earth walls were built along the highway embankment." },
+        { term: "Drainage Layer", definition: "A permeable layer placed to allow water to flow away from structural elements.", example: "A sand drainage layer was laid beneath the basement slab." },
+        { term: "Form Tie", definition: "A device used to hold opposite faces of formwork together during concrete casting.", example: "Form ties prevented the wall formwork from bulging during pouring." },
+        { term: "Cut-Off Wall", definition: "A vertical barrier installed underground to prevent seepage.", example: "A clay cut-off wall was constructed beneath the dam to prevent under-seepage." },
+        { term: "Isolated Column", definition: "A column not connected to other columns via beams or slabs, typically on independent footings.", example: "The canopy was supported by isolated columns anchored to spread footings." },
+        { term: "Honeycombing (Concrete)", definition: "Voids in concrete due to poor compaction or segregation.", example: "Honeycombing was observed on the beam side due to insufficient vibration." },
+        { term: "Engineering Brick", definition: "A dense, strong brick with low water absorption, often used below DPC.", example: "Engineering bricks were laid at the plinth level for moisture resistance." },
+        { term: "Aggregate Interlock", definition: "Load transfer at concrete joints using contact between aggregate particles.", example: "Aggregate interlock reduced slab joint deflection without dowels." },
+        { term: "Green Building", definition: "A building designed to be environmentally responsible and resource-efficient.", example: "The office was certified as a green building with solar panels and rainwater harvesting." },
+        { term: "Water Table", definition: "The level below which the ground is saturated with water.", example: "The water table rose during the rainy season, affecting foundation design." },
+        { term: "Load Test (Pile)", definition: "A method to verify the actual load-carrying capacity of a pile.", example: "A maintained load test was conducted on the bored cast-in-situ pile." },
+        { term: "Splice (Reinforcement)", definition: "The overlapping or mechanical connection of steel bars to continue reinforcement.", example: "Rebar splices were provided with a minimum overlap of 50 times the bar diameter." },
+        { term: "Trough Slab", definition: "A slab with inverted T-shaped ribs used for long spans.", example: "Trough slabs were used in the industrial shed for column-free space." },
+        { term: "Stirrups", definition: "Closed-loop bars used in beams and columns to resist shear and confine core concrete.", example: "Stirrups were spaced at 100mm c/c near the beam supports to resist shear." },
+        { term: 'Compaction', definition: 'Increasing soil density by mechanically removing air voids, improving soil strength and load capacity.', example: 'The contractor used a vibratory roller to compact the subgrade before laying the asphalt.' },
+        { term: 'Ductility', definition: 'The capacity of a material to deform under stress without breaking, vital for structures in seismic zones.', example: 'Steel was chosen for its high ductility to absorb seismic energy during an earthquake.' },
+        { term: 'Foundation', definition: 'The part of a structure that transfers loads to the ground. It can be shallow (like pad footing) or deep (like piles).', example: 'A pile foundation was selected due to the poor load-bearing capacity of the topsoil.' },
+        { term: 'Demolition Plan', definition: 'A documented procedure for safely tearing down a structure.', example: 'The demolition plan included equipment use, safety barriers, and waste disposal.' },
+        { term: 'Batching', definition: 'The process of measuring and combining materials for concrete production.', example: 'Accurate batching ensured uniform quality in the concrete mix.' },
+        { term: 'Panel Formwork', definition: 'Reusable formwork panels used to mold concrete into specific shapes.', example: 'Aluminum panel formwork enabled fast slab casting.' },
+        { term: 'Slump Test', definition: 'A test to measure the consistency and workability of fresh concrete before it sets.', example: 'A slump of 75mm was recorded, indicating a medium workability concrete mix.' },
+        { term: 'Reinforced Concrete (RC)', definition: 'Concrete in which reinforcement bars ("rebars") are embedded to carry tensile loads.', example: 'Reinforced concrete was used for the slab to resist bending and shear forces.' },
+        { term: 'Shear Force', definition: 'The force in a structure that acts perpendicular to its length, causing it to shear or slide.', example: 'The maximum shear force was calculated at the support of the simply supported beam.' },
+        { term: 'Bending Moment', definition: 'The internal moment that induces bending of a structural element.', example: 'The maximum bending moment occurred at the center of the beam span.' },
+        { term: 'Dead Load', definition: 'The permanent, static load on a structure, such as its own weight and fixed components.', example: 'The dead load included the weight of beams, slabs, and partitions.' },
+        { term: 'Live Load', definition: 'Temporary or movable loads like people, furniture, and vehicles.', example: 'A design live load of 2.5 kN/m² was considered for the office floor.' },
+        { term: 'Bearing Capacity', definition: 'The capacity of soil to support the loads applied to the ground.', example: 'A plate load test was conducted to determine the bearing capacity of the soil.' },
+        { term: 'Retaining Wall', definition: 'A structure designed to hold or retain soil behind it.', example: 'A reinforced concrete retaining wall was built to support the cut section of the hill.' },
+        { term: 'Curing', definition: 'The process of maintaining moisture in concrete to ensure proper hydration and strength gain.', example: 'The concrete was cured for 7 days using wet burlap sheets.' },
+        { term: 'Formwork', definition: 'Temporary molds used to hold wet concrete in place until it sets.', example: 'Timber formwork was used to shape the stair slab during casting.' },
+        { term: 'Camber', definition: 'A slight upward curve built into a beam or slab to counteract deflection.', example: 'Camber of 20mm was introduced in the bridge girder to minimize sag.' },
+        { term: 'Grouting', definition: 'Injection of fluid material into cracks or voids in concrete or soil for stabilization.', example: 'Grouting was done to repair the foundation cracks and improve bearing capacity.' },
+        { term: 'Bitumen', definition: 'A sticky, black, viscous material used for road surfacing and waterproofing.', example: 'The road was paved using hot-mix asphalt containing 60/70 grade bitumen.' },
+        { term: 'Dowel Bars', definition: 'Steel bars used to transfer load across concrete joints in pavements or slabs.', example: 'Dowel bars were inserted at every joint to ensure load transfer between slabs.' },
+        { term: 'Expansion Joint', definition: 'A gap provided in structures to accommodate movement due to temperature or shrinkage.', example: 'An expansion joint was added every 30 meters along the bridge deck.' },
+        { term: 'Footing', definition: 'A part of the foundation that spreads the load to the soil below.', example: 'The isolated footing was 1.2 meters square and 300mm thick.' },
+        { term: 'Settlement', definition: 'Vertical displacement of a structure due to compression of soil beneath.', example: 'Differential settlement caused cracks in the building wall.' },
+        { term: 'Precast Concrete', definition: 'Concrete elements cast and cured in a controlled environment, then transported to site.', example: 'Precast panels were used for fast-track construction of the warehouse.' },
+        { term: 'Pile Foundation', definition: 'A deep foundation system using long, slender columns driven into the ground to transfer load.', example: 'Bored piles were chosen due to the presence of compressible clay layers.' },
+        { term: 'Creep (Concrete)', definition: 'The slow, long-term deformation of concrete under sustained load.', 'example': 'The concrete beam showed signs of creep after several years of constant loading.' },
+        { term: 'Bond Stress', definition: 'The stress developed between concrete and reinforcement to resist slip.', 'example': 'Proper bond stress is crucial to ensure composite action in RCC members.' },
+        { term: 'Partial Safety Factor', definition: 'A factor applied to loads or materials in limit state design to ensure safety.', 'example': 'A partial safety factor of 1.5 was used for dead load in design.' },
+        { term: 'Fatigue (Material)', definition: 'The weakening of a material caused by repeatedly applied loads.', 'example': 'Steel bridges are designed to resist fatigue due to cyclic traffic loads.' },
+        { term: 'Spillway', definition: 'A structure used to release excess water from a dam or levee.', 'example': 'The ogee-shaped spillway prevented overtopping of the dam during floods.' },
+        { term: 'Earth Pressure Cell', definition: 'A device used to measure pressure in soil behind retaining structures.', 'example': 'Earth pressure cells were installed to monitor lateral pressure on the retaining wall.' },
+        { term: 'Dewatering', definition: 'The process of removing water from excavations or soil.', 'example': 'Well points were used for dewatering before laying the basement foundation.' },
+        { term: 'Bearing Capacity', definition: 'The maximum load per unit area the soil can support.', 'example': 'A plate load test determined the bearing capacity of the clay soil.' },
+        { term: 'Shear Key', definition: 'A projection in concrete used to prevent sliding between layers or components.', 'example': 'Shear keys were provided in the retaining wall base to resist horizontal movement.' },
+        { term: 'Dry Pack', definition: 'A method of repairing concrete using low-water-content mortar.', 'example': 'Dry pack was applied to fill the voids in the beam-column joint.' },
+        { term: 'Settlement Crack', definition: 'A crack formed due to differential settlement of foundation or soil.', 'example': 'Settlement cracks appeared in the wall after heavy rainfall softened the soil.' },
+        { term: 'Tie Rod', definition: 'A structural element that holds two components together in tension.', 'example': 'Tie rods were used in the steel truss to prevent it from spreading.' },
+        { term: 'Tensile Strength', definition: 'The maximum stress a material can withstand while being stretched.', 'example': 'Steel’s high tensile strength makes it ideal for reinforcement.' },
+        { term: 'Capillary Rise', definition: 'The upward movement of water through porous materials.', 'example': 'Damp-proof courses are installed to prevent capillary rise in walls.' },
+        { term: 'Shotcrete', definition: 'Concrete sprayed onto surfaces at high velocity using a hose.', 'example': 'Shotcrete was applied to the tunnel walls for immediate lining.' },
+        { term: 'Baffle Wall', definition: 'A wall or partition that slows or redirects the flow of water.', 'example': 'Baffle walls in sedimentation tanks improved water clarification.' },
+        { term: 'Bench Mark (Surveying)', definition: 'A fixed reference point of known elevation used in surveying.', 'example': 'Levels were set using a benchmark installed near the site gate.' },
+        { term: 'Ribbed Slab', definition: 'A slab reinforced with ribs underneath to reduce self-weight.', 'example': 'Ribbed slabs were chosen to minimize material use while spanning large distances.' },
+        { term: 'DPC (Damp Proof Course)', definition: 'A barrier to prevent moisture from rising through walls or floors.', 'example': 'A 25mm thick DPC was installed at the plinth level of the structure.' },
+        { term: 'Expansion Joint Filler', definition: 'A compressible material used in joints to absorb expansion and contraction.', 'example': 'Bitumen-impregnated fiberboard was used as an expansion joint filler.' },
+        { term: 'Camber (Beam or Road)', definition: 'A slight upward curve in a beam or road to counteract deflection or water runoff.', 'example': 'Camber was provided in the formwork to ensure level slab post-loading.' },
+        { term: 'Panel Point', definition: 'A node or connection point in a truss.', 'example': 'Panel points were carefully designed to transmit forces in the roof truss.' },
+        { term: 'Lift (Formwork)', definition: 'A section or height of concrete poured in one go within formwork.', 'example': 'The wall was cast in two 2-meter-high lifts to control shrinkage.' },
+        { term: 'Gutter', definition: 'A channel that collects and drains rainwater from roofs or roads.', 'example': 'Roof gutters were installed to divert rainwater into downspouts.' },
+        { term: 'Hydrometer Test', definition: 'A laboratory test used to determine the particle size distribution in fine-grained soils.', 'example': 'The hydrometer test showed the soil was predominantly silt.' },
+        { term: 'Downtime', definition: 'The period when construction work is halted due to failure or maintenance.', 'example': 'Downtime due to equipment failure delayed the concreting schedule.' },
+        { term: 'Tamping', definition: 'The act of compacting concrete or soil by striking or pressing.', 'example': 'Tamping rods were used to compact the concrete in cylinder molds.' },
+        { term: 'Raft Settlement', definition: 'Vertical movement of a raft foundation due to soil compression.', 'example': 'Raft settlement was evenly distributed, reducing the risk of cracks.' },
+        { term: 'Structural Integrity', definition: 'The ability of a structure to hold together under a load without failure.', 'example': 'Regular inspections ensure the bridge maintains structural integrity.' },
+        { term: 'Welded Wire Mesh', definition: 'A grid of steel wires welded together, used as reinforcement.', 'example': 'Welded wire mesh was laid in the slab before pouring concrete.' },
+        { term: 'Thrust Block', definition: 'A mass of concrete built to resist the force exerted by fluid in pipes or valves.', 'example': 'A thrust block was poured at the pipe bend to resist hydraulic force.' },
+        { term: 'Zoning (Urban Planning)', definition: 'The division of land into zones for different uses (residential, commercial, etc.).', 'example': 'Building plans must comply with the zoning regulations of the area.' },
+        { term: 'Detention Basin', definition: 'A basin that temporarily stores stormwater and releases it slowly.', 'example': 'The detention basin reduced the peak flow into the storm drain.' },
+        { term: 'Lead (Earthwork)', definition: 'The horizontal distance material is transported during excavation.', 'example': 'The lead for disposal of excavated soil was 250 meters.' },
+        { term: 'Lapping (Rebars)', definition: 'Overlapping of two steel bars to transfer load when they cannot be continuous.', 'example': 'Rebar lapping was done for all bars longer than 12 meters.' },
+        { term: 'Transit Mixer', definition: 'A truck that mixes concrete during transportation to the site.', 'example': 'Transit mixers delivered ready-mix concrete to the flyover construction.' },
+        { term: 'Footpath', definition: 'A paved pedestrian walkway usually beside a road.', 'example': 'A 1.5m wide footpath was built using interlocking tiles.' },
+        { term: 'Pile Integrity Test', definition: 'A non-destructive test to check the soundness of installed piles.', 'example': 'Pile integrity tests revealed two piles with necking defects.' },
+        { term: 'Blinding Concrete', definition: 'A thin layer of weak concrete laid to prepare a clean surface for foundations.', 'example': 'Blinding was done before reinforcement was laid for the footing.' },
+        { term: 'Grade of Concrete', definition: 'A classification based on compressive strength, e.g., M20, M25.', 'example': 'M25 concrete was used for columns as per the structural design.' },
+        { term: 'Geotextile', definition: 'A permeable fabric used for soil filtration, separation, or reinforcement.', 'example': 'Geotextile fabric was laid beneath the road subgrade to improve stability.' },
+        { term: 'Rebound Hammer Test', definition: 'A non-destructive test to estimate surface hardness and compressive strength of concrete.', 'example': 'A rebound hammer test indicated low strength in the old wall.' },
+        { term: 'Traffic Island', definition: 'A raised area that separates different flows of traffic.', 'example': 'A traffic island was constructed at the junction to improve movement.' },
+        { term: 'Survey Traverse', definition: 'A series of connected survey lines with measured angles and distances.', 'example': 'A closed traverse was used to map the plot boundary.' },
+        { term: 'Thermal Insulation', definition: 'Materials that reduce heat transfer between indoor and outdoor spaces.', 'example': 'Polystyrene boards provided thermal insulation in the roof slab.' },
+        { term: 'Wind Tunnel Test', definition: 'A lab test that simulates wind effects on scale models of buildings.', 'example': 'The skyscraper design was verified using a wind tunnel test.' },
+        { term: 'Grouting', definition: 'Injection of cement or chemical solutions into soil or rock to fill voids.', 'example': 'Grouting was used to strengthen the foundation of the old bridge.' },
+        { term: 'Parapet Wall', definition: 'A low protective wall along the edge of a roof, terrace, or balcony.', 'example': 'Parapet walls were provided on the roof to prevent falls.' },
+        { term: 'Binder Course', definition: 'The intermediate layer of asphalt between base and surface courses.', 'example': 'A 60mm binder course was laid before the final wearing surface.' },
+        { term: 'Effective Span', definition: 'The center-to-center distance between supports of a beam or slab.', 'example': 'The effective span of the beam was taken as 4 meters for design.' },
+        { term: 'Headroom', definition: 'The vertical clear space between the floor and the bottom of the structure above.', 'example': 'Minimum headroom in staircases was maintained at 2.1 meters.' },
+        { term: 'Pile Cap', definition: 'A thick concrete mat that connects and transfers loads to piles.', 'example': 'A pile cap joined four piles under each column.' },
+        { term: 'Beam Depth', definition: 'The vertical height of a beam, critical to its strength and stiffness.', 'example': 'The main beam had a depth of 450mm to limit deflection.' },
+        { term: 'Bearing Wall', definition: 'A wall that bears loads from above (also listed earlier for emphasis).', 'example': 'The removal of the bearing wall required adding steel columns.' },
+        { term: 'Tension Crack', definition: 'A crack caused by tensile forces exceeding the material’s strength.', 'example': 'Tension cracks appeared near the top of the retaining wall.' },
+        { term: 'Lagging (Excavation)', definition: 'Boards or panels placed between supports to retain soil in open cuts.', 'example': 'Timber lagging was installed behind soldier piles during excavation.' },
+        { term: 'Batching', definition: 'The process of measuring and combining materials for concrete production.', 'example': 'Accurate batching ensured uniform quality in the concrete mix.' },
+        { term: 'Panel Formwork', definition: 'Reusable formwork panels used to mold concrete into specific shapes.', 'example': 'Aluminum panel formwork enabled fast slab casting.' },
+        { term: 'Demolition Plan', definition: 'A documented procedure for safely tearing down a structure.', 'example': 'The demolition plan included equipment use, safety barriers, and waste disposal.' },
+        { term: 'Core Cutting', definition: 'The process of drilling through concrete or masonry to create holes.', 'example': 'Core cutting was done to run plumbing pipes through the slab.' },
+        { term: 'Geotextile', definition: 'A synthetic permeable fabric used in geotechnical applications to filter, reinforce, or drain.', example: 'Geotextiles were laid under the road base to improve drainage and stability.' },
+        { term: 'Core Cutting', definition: 'The process of drilling through concrete or masonry to create holes.', example: 'Core cutting was done to run plumbing pipes through the slab.' },
+        { term: 'Superstructure', definition: 'The part of a building that is above the ground level.', example: 'The columns, beams, and roof form the superstructure.' },
+        { term: 'Substructure', definition: 'The portion of a structure that lies below the ground level, including foundations.', example: 'The basement and footings are part of the substructure.' },
+        { term: 'Scaffolding', definition: 'A temporary structure used to support workers and materials during construction.', example: 'Scaffolding was erected for plastering the high walls of the auditorium.' },
+        { term: 'Soffit', definition: 'The underside of any construction element like beams, slabs, or arches.', example: 'The soffit of the slab was treated with anti-fungal paint.' },
+        { term: 'Punching Shear', definition: 'A type of failure in slabs due to concentrated loads, often around columns.', example: 'Shear reinforcement was added to resist punching shear at the column base.' },
+        { term: 'Slurry', definition: 'A mixture of water and fine solid particles, used for grouting or drilling.', example: 'Bentonite slurry was used to stabilize the borehole walls during pile installation.' },
+        { term: 'Core Cutting', definition: 'The process of drilling through concrete or masonry to create holes.', example: 'Core cutting was done to run plumbing pipes through the slab.'},
+        { term: 'Elevation Drawing', definition: 'A 2D architectural drawing that shows the external view of a building.', example: 'The south elevation drawing showed the window layout and facade treatment.' },
+        { term: 'Construction Joint', definition: 'A joint placed where concreting is stopped and resumed later.', example: 'The construction joint was provided at mid-span to allow proper bonding.' },
+        { term: 'Control Joint', definition: 'Joints placed in concrete to control where cracking occurs due to shrinkage.', example: 'Control joints were saw-cut in the concrete sidewalk every 1.5 meters.' },
+        { term: 'Lintel', definition: 'A horizontal support across an opening, typically over doors or windows.', example: 'A reinforced lintel was cast above the window frame.' },
+        { term: 'Masonry', definition: 'The building of structures from individual units such as bricks, stones, or blocks.', example: 'Masonry work was completed using cement mortar and fired clay bricks.' },
+        { term: 'Grillage Foundation', definition: 'A foundation using steel beams arranged in layers to spread loads.', example: 'Grillage foundations were used under heavy columns in industrial buildings.' },
+        { term: 'Slab on Grade', definition: 'A concrete slab poured directly on the ground, commonly used in basements or ground floors.', example: 'The house featured a slab-on-grade foundation system.' },
+        { term: 'Gantt Chart', definition: 'A type of bar chart used to illustrate a project schedule.', example: 'The Gantt chart displayed the timeline of each construction phase.' },
+        { term: 'Quantity Surveying', definition: 'The process of estimating and controlling costs in construction projects.', example: 'The quantity surveyor prepared a Bill of Quantities for the contractor.' },
+        { term: 'Tacheometry', definition: 'A rapid surveying method using a theodolite to measure distance, elevation, and angles.', example: 'Tacheometric surveying was performed to map the hilly terrain.' },
+        { term: 'Pavement', definition: 'The durable surface layer of a road or pathway.', example: 'The asphalt pavement was designed to handle heavy truck traffic.' },
+        { term: 'Cantilever', definition: 'A structural element that extends beyond its support without additional bracing.', example: 'The balcony was constructed using a 1.5m cantilever slab.' },
+        { term: 'Stress', definition: 'Internal resistance offered by a material per unit area to an external force.', example: 'The maximum compressive stress was computed using load and cross-sectional area.' },
+        { term: 'Strain', definition: 'The deformation of a material due to applied stress.', example: 'The strain was measured during the tension test on a steel rod.' },
+        { term: 'Freeboard', definition: 'The vertical distance between water level and the top edge of a dam or tank.', example: 'A freeboard of 1.2 meters was maintained in the water reservoir.' },
+        { term: 'Gully Trap', definition: 'A plumbing fixture that prevents foul gases from entering the building drainage system.', example: 'Gully traps were installed at each external waste outlet.' },
+        { term: 'Embankment', definition: 'A raised structure built to support a road or hold back water.', example: 'The road was elevated using a compacted earth embankment.' },
+        { term: 'Seepage', definition: 'The slow movement of water through soil or porous materials.', example: 'Seepage was controlled by lining the canal with concrete.' },
+        { term: 'Sedimentation', definition: 'The process of settling particles from a fluid by gravity.', example: 'A sedimentation tank was used in the water treatment plant.' },
+        { term: 'Finishing', definition: 'The final surface treatment or detailing of concrete or masonry.', example: 'The wall was given a smooth plaster finish before painting.' },
+        { term: 'Asphalt', definition: 'A petroleum-based material used for road surfacing and waterproofing.', example: 'Hot-mix asphalt was laid at 150°C for the highway pavement.' },
+        { term: 'Concrete Mix Design', definition: 'The process of selecting proportions of cement, water, aggregates, and admixtures.', example: 'M25 mix design was adopted for the floor slab with a target strength of 25 MPa.' },
+        { term: 'Bar Bending Schedule (BBS)', definition: 'A tabular presentation of steel reinforcement detailing with dimensions and bending shapes.', example: 'The BBS was prepared for all slabs and beams in the structural drawing.' },
+        { term: 'Development Length', definition: 'The length of embedded bar required to develop its full strength in concrete.', example: 'A development length of 40d was provided for the rebar in the beam.' },
+        { term: 'Zoning', definition: 'Urban planning technique to divide land into areas with specific usage rules.', example: "The building permit followed the city's residential zoning regulations." },
+        { term: 'Load Path', definition: 'The route through which loads are transferred from the structure to the foundation.', example: 'The structural design ensured a clear load path from roof to footing.' },
+        { term: 'Bar Chart', definition: 'A graphical representation of a project schedule, showing activities and their durations.', example: 'The bar chart highlighted critical path tasks for the site supervisor.' },
+        { term: 'Soil Stabilization', definition: 'Techniques used to improve soil properties, often by adding cement, lime, or chemicals.', example: 'Lime stabilization was carried out to enhance the clayey soil bearing capacity.' },
+        { term: 'Bearing Wall', definition: 'A wall that supports structural loads in addition to its own weight.', example: 'The bearing wall supported both the upper floor and roof loads.' },
+        { term: 'Dead End', definition: 'The end point of a street, pipe, or construction feature without exit or connection.', example: 'A dead-end street was provided for the cul-de-sac housing design.' },
+        { term: 'Kerb (Curb)', definition: 'A boundary edge between pavement and road, used for traffic and drainage control.', example: 'Precast concrete kerbs were laid along the entire street edge.' },
+        { term: 'Riprap', definition: 'A layer of large stones placed on slopes or shores to prevent erosion.', example: 'Riprap was installed at the riverbank to protect it from scouring.' },
+        { term: 'Tension', definition: 'A force that pulls or stretches a material.', example: 'Steel is used in beams to resist tension in the bottom zone.' },
+        { term: 'Compression', definition: 'A force that compacts or shortens a material.', example: 'Columns are designed primarily to resist axial compression.' },
+        { term: 'Deflection', definition: 'The displacement of a structural element under load.', example: 'Excessive deflection in the slab was reduced by increasing depth.' },
+        { term: 'Paver Block', definition: 'Precast concrete bricks used for paving walkways and driveways.', example: 'Interlocking paver blocks were used to finish the parking area.' },
+        { term: 'Honeycombing', definition: 'Voids or gaps in hardened concrete due to poor compaction or mix.', example: 'Honeycombing near the column base required surface repair.' },
+        { term: 'Joint Filler', definition: 'A compressible material placed between expansion joints to absorb movement.', example: 'Bituminous joint filler was installed between pavement slabs.' },
+        { term: 'Truss', definition: 'A structural framework of triangles used to support roofs or bridges.', example: 'A steel truss was used to span the 25-meter auditorium roof.' },
+        { term: 'Camber Board', definition: 'A shaped formwork or guide that provides desired upward curvature in beams.', example: 'Camber boards were used during casting of the long-span bridge girder.' },
+        { term: 'Vibration (Concrete)', definition: 'A compaction method using mechanical vibrators to eliminate air pockets in concrete.', example: 'Internal needle vibrators were used to compact column concrete.' },
+        { term: 'Cold Joint', definition: 'A weak joint formed when fresh concrete is placed on set concrete.', example: 'A cold joint occurred due to delay in concrete pouring at the beam-slab junction.' },
+        { term: 'T-beam', definition: 'A beam with a cross-section resembling the letter "T", common in floor slabs.', example: 'T-beams were used to increase the load capacity of the slab.' },
+        { term: 'Punch List', definition: 'A list of final items to be completed or corrected before project handover.', example: 'The contractor resolved the punch list items before final inspection.' },
+        { term: 'Brick Bat Coba', definition: 'A waterproofing method using broken bricks laid over roof slabs with cement mortar.', example: 'Brick bat coba treatment was done for the terrace slab to prevent leakage.' },
+        { term: 'Pre-tensioning', definition: 'A prestressing technique where tendons are tensioned before concrete casting.', example: 'Pre-tensioned slabs were used for the bridge deck panels.' },
+        { term: 'Post-tensioning', definition: 'A prestressing method where tendons are tensioned after the concrete hardens.', example: 'Post-tensioning cables were used in the flyover to resist high tension.' },
+        { term: 'Lapping', definition: 'Overlapping of reinforcement bars to ensure continuity of stress transfer.', example: 'A lap length of 50d was used for tension bars in the beam.' },
+        { term: 'Fire Resistance', definition: 'The ability of a structure or material to withstand fire without losing strength.', example: 'Fire-resistant concrete was used in the basement floor slab.' },
+        { term: 'Acoustic Insulation', definition: 'Material or design feature that reduces sound transmission.', example: 'Acoustic panels were installed between lecture halls for soundproofing.' },
+        { term: 'DPM (Damp Proof Membrane)', definition: 'A layer used to prevent moisture rise from the ground into buildings.', example: 'A polyethylene DPM was laid below the ground floor slab.' },
+        { term: 'Form Tie', definition: 'A device used to hold formwork together and resist lateral pressure of fresh concrete.', example: 'Form ties prevented bulging of shuttering during wall casting.' },
+        { term: 'Check Dam', definition: 'A small dam constructed across water channels to slow runoff and reduce erosion.', example: 'A series of check dams were built to prevent gully erosion.' },
+        { term: 'Modular Ratio', definition: 'The ratio of elasticity of steel to concrete, used in design calculations.', example: 'A modular ratio of 13 was used in transforming steel sections into equivalent concrete.' },
+        { term: 'Mivan Shuttering', definition: 'An aluminum formwork system used for fast construction of RCC structures.', example: 'Mivan formwork was used for the multi-storey residential project.' },
+        { term: 'Coffer Dam', definition: 'A temporary watertight enclosure pumped dry to expose the bed of a water body.', example: 'A sheet-pile coffer dam was built to construct the bridge pier.' },
+        { term: 'Box Culvert', definition: 'A rectangular underground conduit used for drainage or underpasses.', example: 'The box culvert was designed to handle stormwater under the road.' },
+        { term: 'Slurry Wall', definition: 'A barrier made by excavating a trench and filling it with slurry to prevent water movement.', example: 'A slurry wall was constructed to contain contaminated groundwater.' },
+        { term: 'Raft Foundation', definition: 'A large concrete slab used as a foundation that supports multiple columns and walls.', example: 'A raft foundation was provided for the apartment block on weak soil.' },
+        { term: 'Tie Beam', definition: 'A horizontal beam connecting two columns to reduce their unsupported length.', example: 'Tie beams were cast between footings to improve structural stability.' },
+        { term: 'Gully Trap', definition: 'A plumbing fixture that prevents foul gases from entering the building drainage system.', example: 'Gully traps were installed at each external waste outlet.' },
+        { term: "Preload Embankment", definition: "An embankment temporarily constructed to accelerate soil consolidation beneath it.", example: "A preload embankment was used to minimize future settlement of the highway." },
+    { term: "Freeboard", definition: "The vertical distance between the maximum water surface and the top of a structure like a dam.", example: "The dam was designed with 2 meters of freeboard for flood safety." },
+    { term: "Air Entrainment", definition: "The intentional incorporation of tiny air bubbles in concrete to improve durability against freeze-thaw cycles.", example: "Air entrainment was added to the concrete mix for the pavement in cold climates." },
+    { term: "Bar Spacing", definition: "The distance between reinforcing bars in concrete, affecting strength and crack control.", example: "The slab design specified bar spacing of 200mm center to center." },
+    { term: "Base Course", definition: "A layer of material laid beneath the pavement surface for load distribution.", example: "The crushed stone base course was compacted before asphalt was laid." },
+    { term: "Batter", definition: "The intentional slope or inclination of a wall or embankment.", example: "The retaining wall had a batter of 1 in 12 for stability." },
+    { term: "Bearing Capacity", definition: "The ability of soil to support the loads applied to the ground.", example: "Soil tests were conducted to determine the bearing capacity for the foundation." },
+    { term: "Biaxial Bending", definition: "Bending that occurs in two directions at the same time, common in columns.", example: "Biaxial bending was considered in the column design due to eccentric loads." },
+    { term: "Bond Length", definition: "The length over which reinforcing bars effectively transfer stress to concrete.", example: "Adequate bond length was provided to prevent rebar slip." },
+    { term: "Camber", definition: "A slight upward curve built into beams or slabs to counteract deflection.", example: "The bridge girder was cast with camber to level out under load." },
+    { term: "Cantilever Beam", definition: "A beam supported only at one end and free at the other.", example: "The balcony extended with a cantilever beam design." },
+    { term: "Capillary Action", definition: "The movement of water within porous materials due to surface tension.", example: "Capillary action was prevented by providing damp proof courses." },
+    { term: "Cavity Wall", definition: "A wall consisting of two parallel walls with a cavity in between for insulation.", example: "Cavity walls reduced heat loss in the building." },
+    { term: "Chute", definition: "A sloped channel or slide for transporting materials.", example: "A concrete chute was used to direct the pour into the foundation pit." },
+    { term: "Clear Cover", definition: "The distance between the surface of embedded reinforcement and the concrete surface.", example: "Clear cover of 25mm was provided for the slab reinforcement." },
+    { term: "Coefficient of Permeability", definition: "A measure of how easily a fluid passes through soil.", example: "Permeability tests indicated a low coefficient for the clay layer." },
+    { term: "Construction Joint", definition: "A joint placed where concrete pouring stops and resumes later.", example: "Construction joints were sealed to prevent leakage in the reservoir." },
+    { term: "Core Cutter", definition: "A tool used to extract soil samples for density determination.", example: "A core cutter test was performed to check the in-situ soil density." },
+    { term: "Cranked Bar", definition: "A reinforcing bar bent to provide continuity over supports in slabs and beams.", example: "Cranked bars were provided at beam supports to resist negative moments." },
+    { term: "Critical Depth", definition: "The depth of flow in an open channel where specific energy is minimum.", example: "The channel was designed to operate near the critical depth." },
+    { term: "Crown", definition: "The highest point of a road or arch structure.", example: "The road crown allowed water to drain towards the shoulders." },
+    { term: "Curtain Grouting", definition: "A method of injecting grout to form an impermeable barrier underground.", example: "Curtain grouting was carried out beneath the dam foundation." },
+    { term: "Deadman Anchor", definition: "A buried anchor used to resist horizontal forces.", example: "Deadman anchors were installed to hold the retaining wall in place." },
+    { term: "Deflection", definition: "The displacement of a structural element under load.", example: "Deflection limits were checked to ensure serviceability of the floor beams." },
+    { term: "Differential Settlement", definition: "Uneven settlement of a structure causing distortion.", example: "Differential settlement led to cracks in the masonry walls." },
+    { term: "Dowels", definition: "Steel bars used to transfer load and maintain alignment between concrete elements.", example: "Dowels were installed at slab joints for load transfer." },
+    { term: "Effective Length", definition: "The length of a structural member between points of zero moment.", example: "Effective length factors were applied to column design calculations." },
+    { term: "Elastomeric Bearing", definition: "A flexible pad used to accommodate movements in bridges.", example: "Elastomeric bearings were installed under the bridge girders." },
+    { term: "Equilibrium", definition: "A state where all forces and moments are balanced.", example: "The structure was analyzed for equilibrium under combined loading." },
+    { term: "Evapotranspiration", definition: "The combined loss of water by evaporation and plant transpiration.", example: "Evapotranspiration rates were used to design the irrigation system." },
+    { term: "Factor of Safety", definition: "A design criterion that provides a margin of safety against failure.", example: "A factor of safety of 2.5 was applied to the slope stability analysis." },
+    { term: "False Ceiling", definition: "A secondary ceiling hung below the main ceiling.", example: "The office had a false ceiling to conceal services and lighting." },
+    { term: "Fatigue", definition: "Weakening of material due to repeated loading.", example: "Steel beams were checked for fatigue under cyclic loading." },
+    { term: "Filtration", definition: "The process of removing suspended particles from water or air.", example: "Sand filtration was used in the treatment plant for clean water supply." },
+    { term: "Fin", definition: "A thin projecting flat element used in structures for shading or decoration.", example: "Vertical fins reduced solar gain on the building façade." },
+    { term: "Flashing", definition: "Material used to prevent water penetration at joints.", example: "Roof flashing was installed around the chimney to prevent leaks." },
+    { term: "Flexural Strength", definition: "The ability of a material to resist bending.", example: "Flexural strength tests were conducted on concrete beams." },
+    { term: "Form Removal Time", definition: "The time required before formwork can be safely removed.", example: "Form removal time for slabs was 7 days after pouring." },
+    { term: "Free Water", definition: "Water in concrete that is not chemically bound.", example: "Excess free water caused segregation in the concrete mix." },
+    { term: "Frost Heave", definition: "The upward swelling of soil during freezing conditions.", example: "Frost heave was mitigated by using proper foundation depth." },
+    { term: "Grade Beam", definition: "A beam that distributes loads from a wall to isolated footings.", example: "Grade beams connected the isolated footings for uniform settlement." },
+    { term: "Grillage Foundation", definition: "A type of foundation using layers of beams to spread loads.", example: "The transmission tower was supported on a grillage foundation." },
+    { term: "Preload Embankment", definition: "An embankment temporarily constructed to accelerate soil consolidation beneath it.", example: "A preload embankment was used to minimize future settlement of the highway." },
+    { term: "Freeboard", definition: "The vertical distance between the maximum water surface and the top of a structure like a dam.", example: "The dam was designed with 2 meters of freeboard for flood safety." },
+    { term: "Slip Circle Failure", definition: "A type of soil failure where the sliding surface forms a circular arc, common in slopes.", example: "The slope collapsed due to a slip circle failure during heavy rain." },
+    { term: "Bioengineering (Soil)", definition: "The use of vegetation and natural materials to stabilize soil and slopes.", example: "Vetiver grass was used for bioengineering along the road embankment." },
+    { term: "Box Culvert", definition: "A rectangular underground structure used for drainage or to pass utilities under roads.", example: "A box culvert was installed to carry stormwater under the highway." },
+    { term: "Lateral Earth Pressure", definition: "The pressure that soil exerts in the horizontal direction against a retaining structure.", example: "Lateral earth pressure was calculated for designing the basement wall." },
+    { term: "Blister (Concrete)", definition: "A raised area on a finished concrete surface caused by trapped air or water.", example: "Blisters appeared on the concrete surface due to over-troweling." },
+    { term: "Damping", definition: "The reduction of motion (vibration) in structures due to internal or external resistance.", example: "Dampers were installed in the building to minimize earthquake vibrations." },
+    { term: "Flow Net", definition: "A graphical representation of flow paths and equipotential lines in seepage analysis.", example: "A flow net was constructed to estimate seepage under the dam." },
+    { term: "Caulk", definition: "A sealing material used to fill joints or cracks in construction.", example: "Silicone caulk was applied to seal window joints." },
+    { term: "Dome Roof", definition: "A hemispherical or curved roof used for covering large areas without columns.", example: "The sports stadium was designed with a concrete dome roof." },
+    { term: "Infiltration Rate", definition: "The rate at which water enters the soil surface.", example: "A low infiltration rate required surface drainage design for the site." },
+    { term: "Mass Haul Diagram", definition: "A graphical tool used in earthwork planning to optimize cut and fill.", example: "The contractor used a mass haul diagram to minimize haul distances." },
+    { term: "Wind Load", definition: "The force exerted by wind on structures, affecting design.", example: "The tower was designed to withstand 150 km/h wind loads." },
+    { term: "Gabion", definition: "A wire mesh cage filled with stones, used for slope protection or retaining walls.", example: "Gabion walls protected the riverbank from erosion." },
+    { term: "Detailing Tolerance", definition: "Acceptable deviation in dimensions during bar cutting and bending.", example: "A tolerance of ±25mm was allowed in rebar detailing." },
+    { term: "Slip Joint", definition: "A joint that allows controlled movement due to thermal expansion or settlement.", example: "Slip joints were provided between building sections to absorb movement." },
+    { term: "Wing Wall", definition: "A wall that extends from an abutment or culvert to retain soil and direct flow.", example: "The culvert had flared wing walls to guide water into the opening." },
+    { term: "Ogee Spillway", definition: "A spillway shaped like an 'S' curve to control water flow over dams.", example: "The ogee spillway safely discharged excess water during floods." },
+    { term: "Dowel Bar", definition: "Steel bars used across pavement joints to transfer load.", example: "Dowel bars were installed between concrete slabs on the highway." },
+    { term: "Under-Reamed Pile", definition: "A bored cast-in-situ pile with enlarged base(s) for better load-bearing.", example: "Under-reamed piles were used in expansive clay to resist uplift." },
+    { term: "Skid Resistance", definition: "The ability of a road surface to resist slipping of tires.", example: "The road was resurfaced with materials to improve skid resistance." },
+    { term: "Sheet Pile", definition: "Thin interlocking steel or concrete sections driven into the ground to retain soil or water.", example: "Sheet piles were driven along the riverbank for retaining and dewatering." },
+    { term: "Coarse Aggregate", definition: "Stones or gravel used in concrete mix to provide strength.", example: "20mm coarse aggregate was used in the RCC column mix." },
+    { term: "Soft Story", definition: "A floor level in a building with insufficient lateral stiffness, prone to collapse.", example: "The parking level created a soft story that required additional bracing." },
+    { term: "Thermal Expansion", definition: "The increase in material dimensions due to heat.", example: "Expansion joints were installed to manage thermal expansion in the concrete pavement." },
+    { term: "Reinforced Earth Wall", definition: "A retaining wall system that uses layers of soil and reinforcement like geogrid.", example: "Reinforced earth walls were built along the highway embankment." },
+    { term: "Drainage Layer", definition: "A permeable layer placed to allow water to flow away from structural elements.", example: "A sand drainage layer was laid beneath the basement slab." },
+    { term: "Form Tie", definition: "A device used to hold opposite faces of formwork together during concrete casting.", example: "Form ties prevented the wall formwork from bulging during pouring." },
+    { term: "Cut-Off Wall", definition: "A vertical barrier installed underground to prevent seepage.", example: "A clay cut-off wall was constructed beneath the dam to prevent under-seepage." },
+    { term: "Isolated Column", definition: "A column not connected to other columns via beams or slabs, typically on independent footings.", example: "The canopy was supported by isolated columns anchored to spread footings." },
+    { term: "Honeycombing (Concrete)", definition: "Voids in concrete due to poor compaction or segregation.", example: "Honeycombing was observed on the beam side due to insufficient vibration." },
+    { term: "Engineering Brick", definition: "A dense, strong brick with low water absorption, often used below DPC.", example: "Engineering bricks were laid at the plinth level for moisture resistance." },
+    { term: "Aggregate Interlock", definition: "Load transfer at concrete joints using contact between aggregate particles.", example: "Aggregate interlock reduced slab joint deflection without dowels." },
+    { term: "Green Building", definition: "A building designed to be environmentally responsible and resource-efficient.", example: "The office was certified as a green building with solar panels and rainwater harvesting." },
+    { term: "Water Table", definition: "The level below which the ground is saturated with water.", example: "The water table rose during the rainy season, affecting foundation design." },
+    { term: "Load Test (Pile)", definition: "A method to verify the actual load-carrying capacity of a pile.", example: "A maintained load test was conducted on the bored cast-in-situ pile." },
+    { term: "Splice (Reinforcement)", definition: "The overlapping or mechanical connection of steel bars to continue reinforcement.", example: "Rebar splices were provided with a minimum overlap of 50 times the bar diameter." },
+    { term: "Trough Slab", definition: "A slab with inverted T-shaped ribs used for long spans.", example: "Trough slabs were used in the industrial shed for column-free space." },
+    { term: "Stirrups", definition: "Closed-loop bars used in beams and columns to resist shear and confine core concrete.", example: "Stirrups were spaced at 100mm c/c near the beam supports to resist shear." },
+    { term: "Slip Circle Failure", definition: "A type of soil failure where the sliding surface forms a circular arc, common in slopes.", example: "The slope collapsed due to a slip circle failure during heavy rain." },
+    { term: "Bioengineering (Soil)", definition: "The use of vegetation and natural materials to stabilize soil and slopes.", example: "Vetiver grass was used for bioengineering along the road embankment." },
+    { term: "Box Culvert", definition: "A rectangular underground structure used for drainage or to pass utilities under roads.", example: "A box culvert was installed to carry stormwater under the highway." },
+    { term: "Lateral Earth Pressure", definition: "The pressure that soil exerts in the horizontal direction against a retaining structure.", example: "Lateral earth pressure was calculated for designing the basement wall." },
+    { term: "Blister (Concrete)", definition: "A raised area on a finished concrete surface caused by trapped air or water.", example: "Blisters appeared on the concrete surface due to over-troweling." },
+    { term: "Damping", definition: "The reduction of motion (vibration) in structures due to internal or external resistance.", example: "Dampers were installed in the building to minimize earthquake vibrations." },
+    { term: "Flow Net", definition: "A graphical representation of flow paths and equipotential lines in seepage analysis.", example: "A flow net was constructed to estimate seepage under the dam." },
+    { term: "Caulk", definition: "A sealing material used to fill joints or cracks in construction.", example: "Silicone caulk was applied to seal window joints." },
+    { term: "Dome Roof", definition: "A hemispherical or curved roof used for covering large areas without columns.", example: "The sports stadium was designed with a concrete dome roof." },
+    { term: "Infiltration Rate", definition: "The rate at which water enters the soil surface.", example: "A low infiltration rate required surface drainage design for the site." },
+    { term: "Mass Haul Diagram", definition: "A graphical tool used in earthwork planning to optimize cut and fill.", example: "The contractor used a mass haul diagram to minimize haul distances." },
+    { term: "Wind Load", definition: "The force exerted by wind on structures, affecting design.", example: "The tower was designed to withstand 150 km/h wind loads." },
+    { term: "Gabion", definition: "A wire mesh cage filled with stones, used for slope protection or retaining walls.", example: "Gabion walls protected the riverbank from erosion." },
+    { term: "Detailing Tolerance", definition: "Acceptable deviation in dimensions during bar cutting and bending.", example: "A tolerance of ±25mm was allowed in rebar detailing." },
+    { term: "Slip Joint", definition: "A joint that allows controlled movement due to thermal expansion or settlement.", example: "Slip joints were provided between building sections to absorb movement." },
+    { term: "Wing Wall", definition: "A wall that extends from an abutment or culvert to retain soil and direct flow.", example: "The culvert had flared wing walls to guide water into the opening." },
+    { term: "Ogee Spillway", definition: "A spillway shaped like an 'S' curve to control water flow over dams.", example: "The ogee spillway safely discharged excess water during floods." },
+    { term: "Dowel Bar", definition: "Steel bars used across pavement joints to transfer load.", example: "Dowel bars were installed between concrete slabs on the highway." },
+    { term: "Under-Reamed Pile", definition: "A bored cast-in-situ pile with enlarged base(s) for better load-bearing.", example: "Under-reamed piles were used in expansive clay to resist uplift." },
+    { term: "Skid Resistance", definition: "The ability of a road surface to resist slipping of tires.", example: "The road was resurfaced with materials to improve skid resistance." },
+    { term: "Sheet Pile", definition: "Thin interlocking steel or concrete sections driven into the ground to retain soil or water.", example: "Sheet piles were driven along the riverbank for retaining and dewatering." },
+    { term: "Coarse Aggregate", definition: "Stones or gravel used in concrete mix to provide strength.", example: "20mm coarse aggregate was used in the RCC column mix." },
+    { term: "Soft Story", definition: "A floor level in a building with insufficient lateral stiffness, prone to collapse.", example: "The parking level created a soft story that required additional bracing." },
+    { term: "Thermal Expansion", definition: "The increase in material dimensions due to heat.", example: "Expansion joints were installed to manage thermal expansion in the concrete pavement." },
+    { term: "Reinforced Earth Wall", definition: "A retaining wall system that uses layers of soil and reinforcement like geogrid.", example: "Reinforced earth walls were built along the highway embankment." },
+    { term: "Drainage Layer", definition: "A permeable layer placed to allow water to flow away from structural elements.", example: "A sand drainage layer was laid beneath the basement slab." },
+    { term: "Form Tie", definition: "A device used to hold opposite faces of formwork together during concrete casting.", example: "Form ties prevented the wall formwork from bulging during pouring." },
+    { term: "Cut-Off Wall", definition: "A vertical barrier installed underground to prevent seepage.", example: "A clay cut-off wall was constructed beneath the dam to prevent under-seepage." },
+    { term: "Isolated Column", definition: "A column not connected to other columns via beams or slabs, typically on independent footings.", example: "The canopy was supported by isolated columns anchored to spread footings." },
+    { term: "Honeycombing (Concrete)", definition: "Voids in concrete due to poor compaction or segregation.", example: "Honeycombing was observed on the beam side due to insufficient vibration." },
+    { term: "Engineering Brick", definition: "A dense, strong brick with low water absorption, often used below DPC.", example: "Engineering bricks were laid at the plinth level for moisture resistance." },
+    { term: "Aggregate Interlock", definition: "Load transfer at concrete joints using contact between aggregate particles.", example: "Aggregate interlock reduced slab joint deflection without dowels." },
+    { term: "Green Building", definition: "A building designed to be environmentally responsible and resource-efficient.", example: "The office was certified as a green building with solar panels and rainwater harvesting." },
+    { term: "Water Table", definition: "The level below which the ground is saturated with water.", example: "The water table rose during the rainy season, affecting foundation design." },
+    { term: "Load Test (Pile)", definition: "A method to verify the actual load-carrying capacity of a pile.", example: "A maintained load test was conducted on the bored cast-in-situ pile." },
+    { term: "Negative Skin Friction", definition: "Downward drag on a pile caused by settling soil around it.", example: "Negative skin friction was accounted for in the pile design for soft clay." },
+    { term: "Stress Concentration", definition: "Localized increase in stress around discontinuities like holes or notches.", example: "Fillets were added to reduce stress concentration at the beam flange connection." },
+    { term: "Formwork Stripping Time", definition: "The time after which formwork can be safely removed without damaging concrete.", example: "Formwork stripping time for slabs was set at 14 days for proper curing." },
+    { term: "Elastic Modulus", definition: "A measure of a material's stiffness or resistance to deformation.", example: "The elastic modulus of steel is about 200 GPa." },
+    { term: "Settlement Plate", definition: "A plate installed on embankments to monitor vertical settlement over time.", example: "Settlement plates were placed to track the preload embankment consolidation." },
+    { term: "Rock Anchor", definition: "A steel rod or cable drilled and grouted into rock to resist pull-out forces.", example: "Rock anchors were used to stabilize the retaining wall on the hillside." },
+    { term: "Spandrel Beam", definition: "A beam that runs along the outer edge of a structure to support floor slabs.", example: "Spandrel beams carried the floor loads to the main frame columns." },
+    { term: "Precast Member", definition: "A structural element cast and cured in a controlled environment before installation.", example: "Precast members reduced construction time on the multi-story building." },
+    { term: "Shot Blasting", definition: "A process of cleaning or roughening surfaces using high-speed abrasive particles.", example: "Shot blasting prepared the old concrete surface for overlay." },
+    { term: "Drop Panel", definition: "A thickened slab area around a column to reduce punching shear.", example: "Drop panels were provided in flat slab construction for better load transfer." },
+    { term: "Grade Beam", definition: "A beam placed at ground level to support walls or distribute loads.", example: "Grade beams tied isolated footings together to resist differential settlement." },
+    { term: "Counterfort Wall", definition: "A retaining wall with triangular-shaped supports on the back face for stability.", example: "Counterfort walls were designed for the basement retaining system." },
+    { term: "Well Grouting", definition: "Sealing the annular space in a well to prevent contamination or fluid migration.", example: "Well grouting ensured no surface water entered the borehole." },
+    { term: "Structural Glazing", definition: "A system where glass is attached to a building using adhesives instead of frames.", example: "Structural glazing gave the facade a seamless modern look." },
+    { term: "Screed", definition: "A flat board or tool used to smooth and level freshly placed concrete.", example: "The workers used a screed to level the concrete slab surface." },
+    { term: "Floor Hardener", definition: "A material applied to concrete floors to improve wear resistance.", example: "A dry-shake floor hardener was spread on the warehouse slab." },
+    { term: "Expansion Joint Filler", definition: "Material placed in expansion joints to allow movement and prevent debris.", example: "Bitumen filler was used in the road expansion joints." },
+    { term: "Spandrel Wall", definition: "A wall located between the head of a window on one story and the sill above.", example: "Spandrel walls were clad with aluminum panels on the building facade." },
+    { term: "Lime Stabilization", definition: "The process of adding lime to soil to improve its properties.", example: "Lime stabilization reduced the plasticity index of the clay subgrade." },
+    { term: "Pile Cap", definition: "A thick concrete mat that rests on piles to distribute loads from columns.", example: "Pile caps connected the group of piles under each column." },
+    { term: "Grade of Concrete", definition: "The strength classification of concrete mix, e.g., M20, M30.", example: "M30 grade of concrete was specified for the bridge deck." },
+    { term: "Rebound Hammer Test", definition: "A non-destructive test to assess surface hardness of concrete.", example: "The rebound hammer test indicated uniform concrete quality." },
+    { term: "Sleeper", definition: "A horizontal support for railway tracks or structural beams.", example: "Concrete sleepers were used to support the railway rails." },
+    { term: "Floor Load", definition: "The total imposed loads that a floor must safely support.", example: "The design considered a floor load of 5 kN/m² in storage areas." },
+    { term: "Soil Plugging", definition: "Formation of a soil plug inside a driven pile that increases bearing capacity.", example: "Soil plugging improved the load capacity of the open-ended pipe pile." },
+    { term: "Strut", definition: "A structural member in compression used to resist lateral forces.", example: "Steel struts supported the excavation sidewalls." },
+    { term: "Backer Rod", definition: "A foam rod inserted into joints to control sealant depth.", example: "Backer rods were installed before applying the sealant in expansion joints." },
+    { term: "Tie Bar", definition: "A reinforcing bar used to hold structural elements together.", example: "Tie bars prevented separation of adjacent concrete slabs." },
+    { term: "Elongation", definition: "The increase in length of a material when subjected to tension.", example: "Steel rebars had an elongation percentage within the specified limits." },
+    { term: "Deflection Limit", definition: "The maximum allowable bending or displacement in structural elements.", example: "Deflection limits were checked for the long-span beams." },
+    { term: "Waterproofing Membrane", definition: "A layer applied to prevent water ingress into structures.", example: "A bituminous waterproofing membrane was laid on the basement roof." },
+    { term: "Flash Point", definition: "The lowest temperature at which a material’s vapors ignite.", example: "The paint's flash point was noted for safe storage." },
+    { term: "Microcracking", definition: "Tiny cracks that occur in materials due to stress or shrinkage.", example: "Microcracking was visible on the concrete surface under a microscope." },
+    { term: "Subgrade", definition: "The prepared soil surface on which a pavement structure is constructed.", example: "Compaction tests were done to ensure a stable subgrade." },
+    { term: "Riprap", definition: "Rough stone placed on slopes or shorelines to prevent erosion.", example: "Riprap was used to protect the riverbank from scouring." },
+    { term: "Steel Decking", definition: "Corrugated steel sheets used as a permanent formwork for slabs.", example: "Steel decking supported the concrete pour for the mezzanine floor." },
+    { term: "Downtime", definition: "The period when construction equipment or processes are inactive.", example: "Machine downtime was minimized with a regular maintenance schedule." },
+    { term: "Floating Foundation", definition: "A type of foundation that balances the load by displacing soil equal to the building weight.", example: "A floating foundation was designed for the waterfront structure." },
+    { term: "Batter Pile", definition: "A pile driven at an angle to resist horizontal loads.", example: "Batter piles supported the offshore jetty against wave action." },
+    { term: "Proof Rolling", definition: "A process of checking subgrade or base course by driving heavy equipment to reveal weak spots.", example: "Proof rolling identified soft spots that needed additional compaction." },
+    { term: "Veneer Wall", definition: "A non-load bearing thin layer of masonry attached to a structural wall.", example: "The exterior had a brick veneer wall for aesthetic appeal." },
+    { term: "Transit Mixer", definition: "A truck-mounted concrete mixer used to transport and mix concrete.", example: "A transit mixer delivered ready-mix concrete to the site." },
+    { term: "Cover Block", definition: "A spacer used to maintain proper cover to reinforcement bars.", example: "Plastic cover blocks ensured 25mm cover to the slab reinforcement." },
+    { term: "Breast Wall", definition: "A retaining wall built to support earth cuttings on hilly roads.", example: "Breast walls were constructed to prevent landslides along the mountain road." },
+    { term: "Swelling Pressure", definition: "The pressure exerted by expansive soil when it absorbs water.", example: "Swelling pressure tests were done for foundation design on clay soil." },
+    { term: "Tensile Strength", definition: "The maximum stress a material can withstand while being stretched.", example: "The tensile strength of structural steel was verified by testing samples." },
+    { term: "Slip Forming", definition: "A method of continuously pouring concrete into moving formwork.", example: "Slip forming was used for constructing the tall silo structure." },
+    { term: "Dew Point", definition: "The temperature at which air becomes saturated and moisture condenses.", example: "Dew point calculations were important for insulation design." },
+    { term: "Prestress Loss", definition: "Reduction in prestressing force due to various factors over time.", example: "Prestress losses were estimated for long-term behavior of the girder." },
+    { term: "Pneumatic Caisson", definition: "A caisson where air pressure keeps water and soil out during construction.", example: "Workers used a pneumatic caisson to build the bridge pier foundations." },
+    { term: "Ring Beam", definition: "A continuous beam that encircles a structure, distributing loads evenly.", example: "A ring beam was cast at the base of the water tank." },
+    { term: "Road Base", definition: "A layer of material laid between the subgrade and the pavement surface.", example: "Crushed stone was used as a road base for the new highway." },
+    { term: "Sag Curve", definition: "A vertical curve on a road where the gradient changes from negative to positive.", example: "Proper lighting was provided at the sag curve for driver safety." },
+    { term: "Spot Leveling", definition: "Measuring ground elevation at specific points for design or earthwork.", example: "Spot leveling was carried out for grading the construction site." },
+    { term: "Rubble Masonry", definition: "Masonry using rough, unshaped stones laid in mortar.", example: "The retaining wall was built with random rubble masonry." },
+    { term: "Silting Basin", definition: "A structure that allows suspended particles to settle out of water.", example: "A silting basin was constructed upstream to reduce reservoir sedimentation." },
+    { term: "Negative Skin Friction", definition: "Downward drag on a pile caused by settling soil around it.", example: "Negative skin friction was accounted for in the pile design for soft clay." },
+    { term: "Stress Concentration", definition: "Localized increase in stress around discontinuities like holes or notches.", example: "Fillets were added to reduce stress concentration at the beam flange connection." },
+    { term: "Formwork Stripping Time", definition: "The time after which formwork can be safely removed without damaging concrete.", example: "Formwork stripping time for slabs was set at 14 days for proper curing." },
+    { term: "Elastic Modulus", definition: "A measure of a material's stiffness or resistance to deformation.", example: "The elastic modulus of steel is about 200 GPa." },
+    { term: "Settlement Plate", definition: "A plate installed on embankments to monitor vertical settlement over time.", example: "Settlement plates were placed to track the preload embankment consolidation." },
+    { term: "Rock Anchor", definition: "A steel rod or cable drilled and grouted into rock to resist pull-out forces.", example: "Rock anchors were used to stabilize the retaining wall on the hillside." },
+    { term: "Spandrel Beam", definition: "A beam that runs along the outer edge of a structure to support floor slabs.", example: "Spandrel beams carried the floor loads to the main frame columns." },
+    { term: "Precast Member", definition: "A structural element cast and cured in a controlled environment before installation.", example: "Precast members reduced construction time on the multi-story building." },
+    { term: "Shot Blasting", definition: "A process of cleaning or roughening surfaces using high-speed abrasive particles.", example: "Shot blasting prepared the old concrete surface for overlay." },
+    { term: "Drop Panel", definition: "A thickened slab area around a column to reduce punching shear.", example: "Drop panels were provided in flat slab construction for better load transfer." },
+    { term: "Grade Beam", definition: "A beam placed at ground level to support walls or distribute loads.", example: "Grade beams tied isolated footings together to resist differential settlement." },
+    { term: "Counterfort Wall", definition: "A retaining wall with triangular-shaped supports on the back face for stability.", example: "Counterfort walls were designed for the basement retaining system." },
+    { term: "Well Grouting", definition: "Sealing the annular space in a well to prevent contamination or fluid migration.", example: "Well grouting ensured no surface water entered the borehole." },
+    { term: "Structural Glazing", definition: "A system where glass is attached to a building using adhesives instead of frames.", example: "Structural glazing gave the facade a seamless modern look." },
+    { term: "Screed", definition: "A flat board or tool used to smooth and level freshly placed concrete.", example: "The workers used a screed to level the concrete slab surface." },
+    { term: "Floor Hardener", definition: "A material applied to concrete floors to improve wear resistance.", example: "A dry-shake floor hardener was spread on the warehouse slab." },
+    { term: "Expansion Joint Filler", definition: "Material placed in expansion joints to allow movement and prevent debris.", example: "Bitumen filler was used in the road expansion joints." },
+    { term: "Spandrel Wall", definition: "A wall located between the head of a window on one story and the sill above.", example: "Spandrel walls were clad with aluminum panels on the building facade." },
+    { term: "Lime Stabilization", definition: "The process of adding lime to soil to improve its properties.", example: "Lime stabilization reduced the plasticity index of the clay subgrade." },
+    { term: "Pile Cap", definition: "A thick concrete mat that rests on piles to distribute loads from columns.", example: "Pile caps connected the group of piles under each column." },
+    { term: "Grade of Concrete", definition: "The strength classification of concrete mix, e.g., M20, M30.", example: "M30 grade of concrete was specified for the bridge deck." },
+    { term: "Haunch", definition: "A thicker portion of a beam or slab near supports to resist increased bending moments.", example: "The bridge girders were haunched over the piers to handle higher loads." },
+    { term: "Apron", definition: "A paved or concrete area at the entrance of culverts or spillways to prevent erosion.", example: "The culvert had a concrete apron to protect the embankment from scouring." },
+    { term: "Dead Load", definition: "The permanent, static weight of structural components such as walls, beams, floors, and roofs.", example: "Dead load calculations included the self-weight of the concrete slab and walls." },
+    { term: "Plastic Settlement", definition: "The downward movement of fresh concrete due to the settling of solid particles.", example: "Plastic settlement cracks were observed near rebar intersections in the slab." },
+    { term: "Chain Survey", definition: "A simple method of land surveying using chains or tapes for linear measurements.", example: "A chain survey was conducted to map the site boundaries." },
+    { term: "Slump Test", definition: "A test used to measure the workability of fresh concrete.", example: "The concrete had a slump of 75mm, indicating good workability." },
+    { term: "Rigid Pavement", definition: "A pavement type with high flexural strength, typically made of concrete.", example: "Rigid pavement was used at the airport runway for durability." },
+    { term: "Flexible Pavement", definition: "A pavement that bends under loads and is typically made of bitumen layers.", example: "Flexible pavement was used for rural roads due to ease of maintenance." },
+    { term: "Silica Fume", definition: "A byproduct of silicon manufacturing used to enhance concrete strength and durability.", example: "Silica fume was added to high-performance concrete in the bridge deck." },
+    { term: "Dome Structure", definition: "A curved, spherical structure that distributes loads evenly.", example: "The sports complex featured a concrete dome structure for the arena." },
+    { term: "Curtain Wall", definition: "A non-structural outer covering of a building that resists weather.", example: "The glass curtain wall provided a sleek look and daylighting benefits." },
+    { term: "Proof Stress", definition: "The stress level that causes a specific amount of permanent deformation.", example: "Steel was tested to ensure it met the minimum proof stress criteria." },
+    { term: "Impact Load", definition: "A short-duration, high-intensity force acting on a structure.", example: "The loading dock was designed to withstand forklift impact loads." },
+    { term: "Coning and Quartering", definition: "A method for reducing bulk material samples for testing.", example: "Sand samples were reduced using coning and quartering before sieve analysis." },
+    { term: "Skew Bridge", definition: "A bridge built at an angle other than 90° to the obstacle it crosses.", example: "A skew bridge was constructed to cross the river diagonally." },
+    { term: "Flitch Beam", definition: "A composite beam made by sandwiching steel between wooden beams.", example: "A flitch beam was used for added strength in timber floor framing." },
+    { term: "Pile Integrity Test", definition: "A test to assess the continuity and quality of cast piles.", example: "Pile integrity tests revealed no defects in the bored piles." },
+    { term: "Air Void", definition: "Small pockets of air trapped in concrete or asphalt.", example: "Proper compaction reduced air voids, increasing concrete strength." },
+    { term: "Creep", definition: "Time-dependent deformation of a material under constant load.", example: "Concrete beams exhibited minor creep over several years under sustained load." },
+    { term: "Wearing Course", definition: "The top layer of pavement, designed to resist traffic wear.", example: "The bituminous wearing course was laid last to provide a smooth finish." },
+    { term: "Buttress", definition: "A projecting support built against a wall to resist lateral forces.", example: "The retaining wall was strengthened with concrete buttresses." },
+    { term: "Structural Integrity", definition: "The ability of a structure to hold together under load without failure.", example: "Structural integrity checks were done before opening the bridge to traffic." },
+    { term: "Siltation", definition: "The accumulation of fine particles like silt in channels or reservoirs.", example: "Siltation reduced the reservoir’s capacity over the years." },
+    { term: "Seepage", definition: "The slow movement of water through porous soil or construction joints.", example: "Seepage through the dam was monitored using piezometers." },
+    { term: "Jet Grouting", definition: "A ground improvement method that uses high-pressure jetting of grout.", example: "Jet grouting was used beneath the foundation to stabilize soft clay." },
+    { term: "Dome Load Distribution", definition: "Load is distributed along the curved shape in dome structures.", example: "The dome roof transferred loads efficiently to the perimeter supports." },
+    { term: "Shrinkage Crack", definition: "Cracks that form as concrete or mortar loses moisture and contracts.", example: "Plastic shrinkage cracks were visible in the surface of freshly poured concrete." },
+    { term: "Ferrocement", definition: "A thin composite of cement mortar reinforced with a wire mesh.", example: "Ferrocement was used to make lightweight water tanks." },
+    { term: "Water-Cement Ratio", definition: "The ratio of water to cement in a concrete mix, affecting strength and workability.", example: "A water-cement ratio of 0.45 was used for M30 grade concrete." },
+    { term: "Pier Cap", definition: "A horizontal element at the top of a pier that supports the bridge superstructure.", example: "The precast pier caps were lifted into position with a crane." },
+    { term: "Bearing Stress", definition: "The contact stress between two surfaces, such as column and footing.", example: "Bearing stress under the column was kept below the concrete capacity." },
+    { term: "Carbonation (Concrete)", definition: "A chemical reaction between CO₂ and calcium hydroxide in concrete, leading to corrosion.", example: "Carbonation depth testing was carried out on exposed structural members." },
+    { term: "Shotcrete", definition: "Concrete or mortar sprayed onto surfaces at high velocity.", example: "Shotcrete was used to line the tunnel walls for initial support." },
+    { term: "Timbering", definition: "Temporary wooden supports used in excavations or trenches.", example: "Timbering prevented soil collapse during pipeline installation." },
+    { term: "Grade Separation", definition: "A method where roads or railways cross at different heights to avoid intersection.", example: "A flyover provided grade separation at the busy junction." },
+    { term: "Runoff Coefficient", definition: "A factor representing the fraction of rainfall that becomes surface runoff.", example: "The site’s runoff coefficient was used to design the stormwater drains." },
+    { term: "Sloped Footing", definition: "A footing with a sloped top, typically used in stepped foundations.", example: "Sloped footings helped distribute load on the uneven terrain." },
+    { term: "Capillary Rise", definition: "The upward movement of water through small pores in soil.", example: "Capillary rise was controlled by laying a coarse sand layer under the slab." },
+    { term: "Fire Load", definition: "The total combustible material in a building space, expressed in MJ/m².", example: "Fire load calculations were necessary for designing fire-resistant partitions." },
+    { term: "Jib Crane", definition: "A crane with a horizontal arm (jib) used for lifting materials.", example: "A jib crane was installed at the precast yard for moving segments." },
+    { term: "Load Test", definition: "A test in which loads are applied to a structure to verify performance.", example: "A load test confirmed the slab could carry the design load safely." },
+    { term: "Manhole", definition: "An access point to underground utilities like sewers or drains.", example: "Manholes were placed every 25 meters along the sewer line." },
+    { term: "Flume", definition: "A channel designed to carry water, often for irrigation or measurement.", example: "The rectangular flume was calibrated to measure water flow accurately." },
+    { term: "Live Load", definition: "Loads that are temporary or moving, such as people, furniture, or vehicles.", example: "The live load in the office building was assumed to be 2.5 kN/m²." },
+    { term: "Backfill", definition: "Soil or material used to refill an excavated area after construction.", example: "The trench was backfilled with compacted sand after laying the pipeline." },
+    { term: "Load Path", definition: "The route by which loads are transferred through a structure to the foundation.", example: "Proper load paths were ensured to transfer roof loads to columns safely." },
+    { term: "Displacement", definition: "The movement of a structural element from its original position due to loads.", example: "Lateral displacement in the frame was limited to 20mm under wind load." },
+    { term: "Grid Line", definition: "A set of reference lines on a drawing used to locate structural components.", example: "The column was positioned at the intersection of grid lines B and 3." },
+    { term: "Caisson", definition: "A watertight structure used for underwater construction, especially foundations.", example: "The pier was constructed using an open caisson sunk into the riverbed." },
+    { term: "Sag Rod", definition: "A rod used to support or reduce sag in a horizontal member like a purlin.", example: "Sag rods were installed to prevent the roof purlins from deflecting." },
+    { term: "Falsework", definition: "Temporary supports used to hold formwork or structures in place during construction.", example: "Falsework supported the bridge deck until the concrete gained strength." },
+    { term: "Masonry", definition: "Construction using units such as bricks, stones, or blocks with mortar.", example: "Cement-lime mortar was used in the brick masonry walls." },
+    { term: "Transit Level", definition: "A surveying instrument used to measure horizontal and vertical angles.", example: "The transit level helped align the foundation trenches accurately." },
+    { term: "Load Bearing Wall", definition: "A wall that carries structural loads in addition to its own weight.", example: "The removal of the load-bearing wall required additional beams to support the roof." },
+    { term: "Lintel", definition: "A horizontal beam placed over door or window openings to support the load above.", example: "A reinforced concrete lintel was cast above all door frames." },
+    { term: "Fireproofing", definition: "Measures taken to protect materials and structures from high temperatures or flames.", example: "Fireproof coatings were applied to steel beams in the basement." },
+    { term: "Isolated Footing", definition: "A type of shallow foundation supporting a single column.", example: "Isolated footings were provided under each column in the warehouse." },
+    { term: "Combined Footing", definition: "A footing that supports two or more columns when they are close together.", example: "Combined footing was used where columns were placed near the boundary wall." },
+    { term: "Settlement Joint", definition: "A joint that allows for differential settlement between parts of a structure.", example: "A settlement joint separated the old building wing from the new addition." },
+    { term: "Cross Section", definition: "A vertical cut-through of a structure or object to show internal features.", example: "The cross section of the road pavement revealed layers of GSB, WMM, and bitumen." },
+    { term: "Thermocouple", definition: "A device used to measure temperature, often embedded in concrete.", example: "Thermocouples were installed in the dam to monitor temperature rise in mass concrete." },
+    { term: "Moisture Content", definition: "The amount of water present in soil or building materials, expressed as a percentage.", example: "Moisture content tests were performed before compaction of the embankment fill." },
+    { term: "Tensile Strength", definition: "The resistance of a material to breaking under tension.", example: "Steel reinforcement bars were tested for tensile strength compliance." },
+    { term: "Shear Wall", definition: "A wall designed to resist lateral forces such as wind or seismic loads.", example: "Shear walls were incorporated in the design to provide earthquake resistance." },
+    { term: "Tie Beam", definition: "A beam that connects two structural elements to provide stability.", example: "Tie beams were used to link the isolated footings and prevent differential settlement." },
+    { term: "Bulk Density", definition: "The mass of soil or aggregate per unit volume, including voids.", example: "Bulk density of the soil sample was determined in the geotechnical lab." },
+    { term: "Fineness Modulus", definition: "An index number representing the mean size of particles in a sample.", example: "Fineness modulus was calculated for fine aggregate to check grading." },
+    { term: "Settlement Crack", definition: "A crack that occurs due to uneven settlement of the foundation.", example: "Settlement cracks were repaired with epoxy injection." },
+    { term: "Check Dam", definition: "A small dam built across a minor channel to slow runoff and control erosion.", example: "A series of check dams were constructed to reduce soil erosion." },
+    { term: "Inverted Arch", definition: "An arch built upside down, usually found at the base of retaining walls.", example: "Inverted arches were provided under the old masonry bridge abutments." },
+    { term: "Tie Rod", definition: "A rod used to hold structural parts together under tension.", example: "Steel tie rods were installed to brace the roof trusses." },
+    { term: "Parapet Wall", definition: "A low protective wall along the edge of a roof, balcony, or bridge.", example: "A parapet wall was constructed along the rooftop for safety." },
+    { term: "Critical Path", definition: "The sequence of tasks that determines the minimum project duration.", example: "The project manager updated the critical path schedule weekly." },
+    { term: "Revetment", definition: "A facing of stone, concrete, or other material used to protect a slope.", example: "The riverbank was stabilized with a concrete revetment." },
+    { term: "Cradle", definition: "A supporting framework that holds pipes or structural members in place.", example: "Concrete cradles were constructed to support underground pipelines." },
+    { term: "Gabion Mattress", definition: "A shallow, wide gabion used for channel lining or erosion control.", example: "Gabion mattresses were laid along the stream bed to prevent scouring." },
+    { term: "Riprap", definition: "Rock or other material used to protect shorelines against erosion.", example: "Riprap was placed around the bridge pier to prevent scour." },
+    { term: "Bracing", definition: "Structural elements added to provide stability and resist lateral loads.", example: "Steel bracing was installed in the warehouse frame to resist wind loads." },
+    { term: "Leveling", definition: "The process of determining elevation differences between points.", example: "Leveling was carried out to ensure the site was prepared to design grade." },
+    { term: "Mud Jacking", definition: "A method of lifting settled concrete by pumping grout beneath it.", example: "Mud jacking was used to raise the sunken garage floor." },
+    { term: "Datum", definition: "A reference point or surface used as a base for measurements.", example: "Elevations were measured from a benchmark datum at the site corner." },
+    { term: "Weir", definition: "A barrier built across a river to control flow or measure discharge.", example: "A V-notch weir was installed to monitor stream flow rates." },
+    { term: "Haunch", definition: "The thicker portion of a beam or slab near supports to resist higher moments.", example: "The bridge girder was haunched near the piers to carry increased loads." },
+    { term: "Guniting", definition: "Spraying concrete or mortar at high velocity onto a surface.", example: "Guniting was used to repair the deteriorated retaining wall surface." },
+    { term: "Blinding Concrete", definition: "A thin layer of concrete poured over the ground before placing the main structural concrete.", example: "Blinding concrete was laid to provide a clean surface for the footing." },
+    { term: "Backstay", definition: "A support element that holds a structure in position, often used in guyed masts.", example: "Backstays were installed to stabilize the tower against wind forces." },
+    { term: "Anchor Bolt", definition: "A bolt embedded in concrete to connect structural or non-structural elements.", example: "Anchor bolts secured the steel columns to the concrete foundation." },
+    { term: "Ballast", definition: "Heavy material used to provide stability to structures such as railway tracks.", example: "Crushed stone ballast was laid under the railway sleepers." },
+    { term: "Bleeding", definition: "The movement of water to the surface of freshly placed concrete.", example: "Bleeding was observed on the concrete slab during finishing." },
+    { term: "Bond Beam", definition: "A horizontal reinforced beam built within masonry walls to increase strength.", example: "Bond beams were cast every third course in the block wall." },
+    { term: "Breezeway", definition: "A roofed outdoor passage connecting two structures.", example: "A breezeway connected the garage to the main house." },
+    { term: "Check Valve", definition: "A valve that allows fluid to flow in only one direction.", example: "A check valve was installed to prevent backflow in the pipeline." },
+    { term: "Cold Joint", definition: "A weak plane formed when a concrete pour is interrupted and resumes after the previous layer has set.", example: "Cold joints were sealed with bonding agents before pouring the next lift." },
+    { term: "Concrete Cover", definition: "The thickness of concrete over reinforcing steel to protect against corrosion and fire.", example: "A minimum concrete cover of 40mm was specified for the footings." },
+    { term: "Dew Point", definition: "The temperature at which air becomes saturated and moisture condenses.", example: "The roof design prevented condensation by staying above the dew point." },
+    { term: "Expansion Joint", definition: "A joint that allows movement due to thermal expansion or contraction.", example: "Expansion joints were installed in the bridge deck to accommodate temperature changes." },
+    { term: "Finishing", definition: "The final treatment of a concrete surface to achieve the desired texture.", example: "Concrete finishing was done with trowels for a smooth surface." },
+    { term: "Hydration", definition: "The chemical reaction between cement and water that causes concrete to harden.", example: "Proper curing ensured complete hydration of the concrete." },
+    { term: "Kicker", definition: "A small concrete upstand at the base of a wall or column to locate formwork.", example: "A 75mm kicker was cast for the retaining wall alignment." },
+    { term: "Lean Concrete", definition: "Concrete with a low cement content, used as a base layer.", example: "Lean concrete was laid under the foundation footings." },
+    { term: "Live End", definition: "The end of a prestressing tendon where the tension is applied.", example: "Stress was applied from the live end using hydraulic jacks." },
+    { term: "Mass Concrete", definition: "Concrete placed in large volumes with measures to control temperature rise.", example: "The dam base was constructed using mass concrete pours." },
+    { term: "One-way Slab", definition: "A slab supported by beams on two opposite sides, bending in one direction.", example: "The corridor was designed with a one-way slab spanning between beams." },
+    { term: "Ponding", definition: "The accumulation of water on flat roofs or surfaces due to poor drainage.", example: "The roof design included slopes to prevent ponding." },
+    { term: "Retarder", definition: "An admixture that slows down the setting time of concrete.", example: "A retarder was added to the concrete mix for long transport time." },
+    { term: "Shuttering", definition: "Temporary formwork used to mold concrete to the desired shape.", example: "The slab shuttering was removed after the concrete gained sufficient strength." },
+    { term: "Soffit", definition: "The underside of a structural element like a beam, arch, or slab.", example: "Formwork supported the soffit of the cantilever slab during casting." },
+    { term: "Spandrel Beam", definition: "A beam that runs along the edge of a floor or roof slab.", example: "Spandrel beams supported the outer edge of the floor slab." },
+    { term: "Staging", definition: "Temporary structures erected to support workers and materials during construction.", example: "Scaffolding and staging were installed for the bridge superstructure." },
+    { term: "Structural Steel", definition: "Steel sections used for load-bearing members in construction.", example: "Structural steel beams formed the main framework of the warehouse." },
+    { term: "Superplasticizer", definition: "A chemical admixture that increases concrete workability without adding water.", example: "Superplasticizer was added to the mix for easy pumping." },
+    { term: "Tie Back", definition: "A structural element used to anchor retaining walls or sheet piles.", example: "Steel tie backs were drilled into the soil to stabilize the shoring wall." },
+    { term: "Tongue and Groove", definition: "A method of joining two flat pieces to form a single flat surface.", example: "Tongue and groove boards were used for the timber floor deck." },
+    { term: "Vibrator", definition: "A device used to compact concrete and remove air voids.", example: "A needle vibrator was used to compact the concrete in the columns." },
+    { term: "Void Ratio", definition: "The ratio of the volume of voids to the volume of solids in a soil mass.", example: "The soil’s void ratio affected its compressibility and strength." },
+    { term: "Waterproofing", definition: "The process of making a structure resistant to water ingress.", example: "A waterproofing membrane was laid on the basement walls." },
+    { term: "Weep Hole", definition: "A small opening that allows drainage of water from retaining structures.", example: "Weep holes were provided in the retaining wall to relieve hydrostatic pressure." },
+    { term: "Yield Line", definition: "A line along which a slab will undergo plastic failure under loading.", example: "Yield line theory was used to check the ultimate load capacity of slabs." },
+    { term: "Zoning", definition: "Dividing an area into sections reserved for different purposes such as residential, commercial, or industrial.", example: "The new development followed city zoning regulations for land use." },
+    { term: "Zero Slump Concrete", definition: "Concrete with very low workability, used in precast elements.", example: "Zero slump concrete was used for casting the precast blocks." },
+    { term: "Rebound Hammer Test", definition: "A non-destructive test to assess surface hardness of concrete.", example: "The rebound hammer test indicated uniform concrete quality." },
+    { term: "Sleeper", definition: "A horizontal support for railway tracks or structural beams.", example: "Concrete sleepers were used to support the railway rails." },
+    { term: "Floor Load", definition: "The total imposed loads that a floor must safely support.", example: "The design considered a floor load of 5 kN/m² in storage areas." },
+    { term: "Soil Plugging", definition: "Formation of a soil plug inside a driven pile that increases bearing capacity.", example: "Soil plugging improved the load capacity of the open-ended pipe pile." },
+    { term: "Strut", definition: "A structural member in compression used to resist lateral forces.", example: "Steel struts supported the excavation sidewalls." },
+    { term: "Backer Rod", definition: "A foam rod inserted into joints to control sealant depth.", example: "Backer rods were installed before applying the sealant in expansion joints." },
+    { term: "Tie Bar", definition: "A reinforcing bar used to hold structural elements together.", example: "Tie bars prevented separation of adjacent concrete slabs." },
+    { term: "Elongation", definition: "The increase in length of a material when subjected to tension.", example: "Steel rebars had an elongation percentage within the specified limits." },
+    { term: "Deflection Limit", definition: "The maximum allowable bending or displacement in structural elements.", example: "Deflection limits were checked for the long-span beams." },
+    { term: "Waterproofing Membrane", definition: "A layer applied to prevent water ingress into structures.", example: "A bituminous waterproofing membrane was laid on the basement roof." },
+    { term: "Flash Point", definition: "The lowest temperature at which a material’s vapors ignite.", example: "The paint's flash point was noted for safe storage." },
+    { term: "Microcracking", definition: "Tiny cracks that occur in materials due to stress or shrinkage.", example: "Microcracking was visible on the concrete surface under a microscope." },
+    { term: "Subgrade", definition: "The prepared soil surface on which a pavement structure is constructed.", example: "Compaction tests were done to ensure a stable subgrade." },
+    { term: "Riprap", definition: "Rough stone placed on slopes or shorelines to prevent erosion.", example: "Riprap was used to protect the riverbank from scouring." },
+    { term: "Steel Decking", definition: "Corrugated steel sheets used as a permanent formwork for slabs.", example: "Steel decking supported the concrete pour for the mezzanine floor." },
+    { term: "Downtime", definition: "The period when construction equipment or processes are inactive.", example: "Machine downtime was minimized with a regular maintenance schedule." },
+    { term: "Floating Foundation", definition: "A type of foundation that balances the load by displacing soil equal to the building weight.", example: "A floating foundation was designed for the waterfront structure." },
+    { term: "Batter Pile", definition: "A pile driven at an angle to resist horizontal loads.", example: "Batter piles supported the offshore jetty against wave action." },
+    { term: "Thrust Block", definition: "A mass of concrete used to resist the thrust from a pipe bend or valve.", example: "Thrust blocks were installed at pipe bends in the water supply line." },
+    { term: "Weep Hole", definition: "An opening left in retaining walls to allow water to drain.", example: "Weep holes prevented water pressure build-up behind the retaining wall." },
+    { term: "Beam Depth", definition: "The vertical height of a beam section, crucial in determining moment capacity.", example: "A deeper beam was chosen to control deflection under heavy loads." },
+    { term: "Contour Line", definition: "A line on a map connecting points of equal elevation.", example: "Contour lines showed that the site sloped gently to the north." },
+    { term: "Foundation Settlement", definition: "The downward movement of a structure due to soil compression beneath it.", example: "Uneven foundation settlement caused cracks in the load-bearing walls." },
+    { term: "Filler Material", definition: "A substance used to fill gaps in construction joints or surface voids.", example: "Epoxy filler was used to repair cracks in the floor slab." },
+    { term: "Fly Ash", definition: "A byproduct of coal combustion used as a pozzolanic material in concrete.", example: "Fly ash was added to the mix to improve workability and durability." },
+    { term: "Flat Slab", definition: "A concrete slab supported directly by columns without beams.", example: "Flat slabs reduced floor height in the high-rise structure." },
+    { term: "Bored Pile", definition: "A cast-in-situ pile formed by drilling a hole and filling it with reinforced concrete.", example: "Bored piles were used in the foundation of the bridge due to deep soft soil." },
+    { term: "Crack Width", definition: "The measure of the opening in a structural crack, critical for serviceability.", example: "Crack width in the slab was limited to 0.3mm for durability." },
+    { term: "Double Reinforcement", definition: "When both tensile and compressive reinforcements are provided in a beam.", example: "Double reinforcement was necessary due to reversal of moments in the frame." },
+    { term: "Load Distribution", definition: "The transfer and spread of loads over structural elements.", example: "Load distribution in the slab was enhanced by ribbed design." },
+    { term: "Elevation Head", definition: "The vertical height of a fluid column relative to a reference point.", example: "The elevation head of the tank provided natural water flow." },
+    { term: "Casing Pipe", definition: "A pipe used to protect boreholes during drilling.", example: "Casing pipes were installed to prevent collapse during pile boring." },
+    { term: "Cantilever Retaining Wall", definition: "A wall supported at the base and free at the top, resisting earth pressure.", example: "The roadside slope was supported using a cantilever retaining wall." },
+    { term: "Buckling", definition: "Sudden failure of a structural member subjected to compressive stress.", example: "Slender columns were braced to prevent buckling." },
+    { term: "Cement Content", definition: "The quantity of cement in a concrete mix, expressed in kg/m³.", example: "The mix required a cement content of 380 kg/m³." },
+    { term: "Debonding", definition: "Separation of two bonded surfaces, like concrete and reinforcement.", example: "Debonding of the rebars was observed due to corrosion." },
+    { term: "Drawbar Pull", definition: "The horizontal force that a vehicle or machinery can exert.", example: "Drawbar pull of the bulldozer was tested on site terrain." },
+    { term: "Slab Thickness", definition: "The vertical depth of a concrete slab, determining its strength and span.", example: "A 150mm slab thickness was provided for the office floor." },
+    { term: "Earthwork", definition: "The excavation or filling of earth for construction purposes.", example: "Earthwork began with site clearing and leveling." },
+    { term: "Expansion Anchor", definition: "A fastener that expands upon installation to grip a drilled hole.", example: "Expansion anchors were used to fix the railing into concrete." },
+    { term: "Slope Stability", definition: "The resistance of inclined soil or rock to failure by sliding.", example: "Slope stability analysis was done using the limit equilibrium method." },
+    { term: "Effective Span", definition: "The distance between supports that influences structural design.", example: "The effective span of the slab was 3.5 meters between beams." },
+    { term: "Culvert Inlet", definition: "The entry point of water into a culvert.", example: "The inlet was protected by a concrete headwall and debris screen." },
+    { term: "Micro Pile", definition: "A small-diameter pile used in restricted access or retrofitting situations.", example: "Micro piles were used under the heritage building foundation retrofit." },
+    { term: "Water Stopper", definition: "A joint seal placed in concrete to prevent water passage.", example: "PVC water stoppers were installed in the retaining wall joints." },
+    { term: "Muck", definition: "Waste soil and debris removed during excavation or tunneling.", example: "Tunnel boring produced large volumes of muck to be hauled off-site." },
+    { term: "Thermal Expansion", definition: "The increase in material size due to temperature rise.", example: "Expansion joints were provided to accommodate thermal expansion in bridges." },
+    { term: "Head Loss", definition: "The loss of energy in a fluid system due to friction and turbulence.", example: "Head loss was minimized by using smooth pipes and bends." },
+    { term: "Modular Construction", definition: "A construction method using prefabricated modules assembled on-site.", example: "Modular construction accelerated the hospital building schedule." },
+    { term: "Diaphragm Wall", definition: "A thick reinforced concrete wall built underground to support deep excavations.", example: "A diaphragm wall was constructed around the underground metro station." },
+    { term: "Patch Repair", definition: "A localized repair of damaged concrete or surface defects.", example: "Patch repairs were carried out on the warehouse floor." },
+    { term: "Dewatering", definition: "The removal of groundwater or surface water from a site.", example: "Dewatering pumps kept the foundation pit dry during construction." },
+    { term: "Bearing Plate", definition: "A flat plate used to distribute loads from structural members.", example: "Bearing plates were placed under steel columns on the concrete pedestal." },
+    { term: "Chipping", definition: "The process of removing loose concrete or debris from a surface.", example: "Chipping was done before applying new mortar over old concrete." },
+    { term: "Vapor Barrier", definition: "A material layer that prevents moisture diffusion into building components.", example: "Polythene vapor barrier was laid under the floor slab to stop dampness." },
+    { term: "Plasticizer", definition: "A chemical admixture that increases concrete workability.", example: "Plasticizers allowed easy pouring of concrete with reduced water content." },
+    { term: "Solar Gain", definition: "The heat collected from sunlight through building surfaces.", example: "Curtain wall design minimized unwanted solar gain in summer." },
+    { term: "Geosynthetics", definition: "Synthetic materials used to stabilize soil, such as geotextiles and geogrids.", example: "Geosynthetics were used beneath the embankment for reinforcement." },
+    { term: "Rodding", definition: "The process of consolidating concrete using a rod or vibrator.", example: "Rodding was done in layers to ensure no air voids remained." },
+    { term: "Beam Seat", definition: "A recessed area or bracket where a beam rests or is anchored.", example: "The steel beam was set on its seat and anchored with bolts." },
+    { term: "Yield Line", definition: "A theoretical line along which a slab will fail by bending.", example: "Yield line analysis was done to estimate the ultimate load of the slab." },
+    { term: "Preload Embankment", definition: "An embankment temporarily constructed to accelerate soil consolidation beneath it.", example: "A preload embankment was used to minimize future settlement of the highway." },
+    { term: "Freeboard", definition: "The vertical distance between the maximum water surface and the top of a structure like a dam.", example: "The dam was designed with 2 meters of freeboard for flood safety." },
+    { term: "Slip Circle Failure", definition: "A type of soil failure where the sliding surface forms a circular arc, common in slopes.", example: "The slope collapsed due to a slip circle failure during heavy rain." },
+    { term: "Bioengineering (Soil)", definition: "The use of vegetation and natural materials to stabilize soil and slopes.", example: "Vetiver grass was used for bioengineering along the road embankment." },
+    { term: "Box Culvert", definition: "A rectangular underground structure used for drainage or to pass utilities under roads.", example: "A box culvert was installed to carry stormwater under the highway." },
+    { term: "Lateral Earth Pressure", definition: "The pressure that soil exerts in the horizontal direction against a retaining structure.", example: "Lateral earth pressure was calculated for designing the basement wall." },
+    { term: "Blister (Concrete)", definition: "A raised area on a finished concrete surface caused by trapped air or water.", example: "Blisters appeared on the concrete surface due to over-troweling." },
+    { term: "Damping", definition: "The reduction of motion (vibration) in structures due to internal or external resistance.", example: "Dampers were installed in the building to minimize earthquake vibrations." },
+    { term: "Flow Net", definition: "A graphical representation of flow paths and equipotential lines in seepage analysis.", example: "A flow net was constructed to estimate seepage under the dam." },
+    { term: "Caulk", definition: "A sealing material used to fill joints or cracks in construction.", example: "Silicone caulk was applied to seal window joints." },
+    { term: "Dome Roof", definition: "A hemispherical or curved roof used for covering large areas without columns.", example: "The sports stadium was designed with a concrete dome roof." },
+    { term: "Infiltration Rate", definition: "The rate at which water enters the soil surface.", example: "A low infiltration rate required surface drainage design for the site." },
+    { term: "Mass Haul Diagram", definition: "A graphical tool used in earthwork planning to optimize cut and fill.", example: "The contractor used a mass haul diagram to minimize haul distances." },
+    { term: "Wind Load", definition: "The force exerted by wind on structures, affecting design.", example: "The tower was designed to withstand 150 km/h wind loads." },
+    { term: "Gabion", definition: "A wire mesh cage filled with stones, used for slope protection or retaining walls.", example: "Gabion walls protected the riverbank from erosion." },
+    { term: "Detailing Tolerance", definition: "Acceptable deviation in dimensions during bar cutting and bending.", example: "A tolerance of ±25mm was allowed in rebar detailing." },
+    { term: "Slip Joint", definition: "A joint that allows controlled movement due to thermal expansion or settlement.", example: "Slip joints were provided between building sections to absorb movement." },
+    { term: "Wing Wall", definition: "A wall that extends from an abutment or culvert to retain soil and direct flow.", example: "The culvert had flared wing walls to guide water into the opening." },
+    { term: "Ogee Spillway", definition: "A spillway shaped like an 'S' curve to control water flow over dams.", example: "The ogee spillway safely discharged excess water during floods." },
+    { term: "Dowel Bar", definition: "Steel bars used across pavement joints to transfer load.", example: "Dowel bars were installed between concrete slabs on the highway." },
+    { term: "Under-Reamed Pile", definition: "A bored cast-in-situ pile with enlarged base(s) for better load-bearing.", example: "Under-reamed piles were used in expansive clay to resist uplift." },
+    { term: "Skid Resistance", definition: "The ability of a road surface to resist slipping of tires.", example: "The road was resurfaced with materials to improve skid resistance." },
+    { term: "Sheet Pile", definition: "Thin interlocking steel or concrete sections driven into the ground to retain soil or water.", example: "Sheet piles were driven along the riverbank for retaining and dewatering." },
+    { term: "Coarse Aggregate", definition: "Stones or gravel used in concrete mix to provide strength.", example: "20mm coarse aggregate was used in the RCC column mix." },
+    { term: "Soft Story", definition: "A floor level in a building with insufficient lateral stiffness, prone to collapse.", example: "The parking level created a soft story that required additional bracing." },
+    { term: "Thermal Expansion", definition: "The increase in material dimensions due to heat.", example: "Expansion joints were installed to manage thermal expansion in the concrete pavement." },
+    { term: "Reinforced Earth Wall", definition: "A retaining wall system that uses layers of soil and reinforcement like geogrid.", example: "Reinforced earth walls were built along the highway embankment." },
+    { term: "Drainage Layer", definition: "A permeable layer placed to allow water to flow away from structural elements.", example: "A sand drainage layer was laid beneath the basement slab." },
+    { term: "Form Tie", definition: "A device used to hold opposite faces of formwork together during concrete casting.", example: "Form ties prevented the wall formwork from bulging during pouring." },
+    { term: "Cut-Off Wall", definition: "A vertical barrier installed underground to prevent seepage.", example: "A clay cut-off wall was constructed beneath the dam to prevent under-seepage." },
+    { term: "Isolated Column", definition: "A column not connected to other columns via beams or slabs, typically on independent footings.", example: "The canopy was supported by isolated columns anchored to spread footings." },
+    { term: "Honeycombing (Concrete)", definition: "Voids in concrete due to poor compaction or segregation.", example: "Honeycombing was observed on the beam side due to insufficient vibration." },
+    { term: "Engineering Brick", definition: "A dense, strong brick with low water absorption, often used below DPC.", example: "Engineering bricks were laid at the plinth level for moisture resistance." },
+    { term: "Aggregate Interlock", definition: "Load transfer at concrete joints using contact between aggregate particles.", example: "Aggregate interlock reduced slab joint deflection without dowels." },
+    { term: "Green Building", definition: "A building designed to be environmentally responsible and resource-efficient.", example: "The office was certified as a green building with solar panels and rainwater harvesting." },
+    { term: "Water Table", definition: "The level below which the ground is saturated with water.", example: "The water table rose during the rainy season, affecting foundation design." },
+    { term: "Load Test (Pile)", definition: "A method to verify the actual load-carrying capacity of a pile.", example: "A maintained load test was conducted on the bored cast-in-situ pile." },
+    { term: "Splice (Reinforcement)", definition: "The overlapping or mechanical connection of steel bars to continue reinforcement.", example: "Rebar splices were provided with a minimum overlap of 50 times the bar diameter." },
+    { term: "Trough Slab", definition: "A slab with inverted T-shaped ribs used for long spans.", example: "Trough slabs were used in the industrial shed for column-free space." },
+    { term: "Stirrups", definition: "Closed-loop bars used in beams and columns to resist shear and confine core concrete.", example: "Stirrups were spaced at 100mm c/c near the beam supports to resist shear." },
+    { term: "Splice (Reinforcement)", definition: "The overlapping or mechanical connection of steel bars to continue reinforcement.", example: "Rebar splices were provided with a minimum overlap of 50 times the bar diameter." },
+    { term: "Trough Slab", definition: "A slab with inverted T-shaped ribs used for long spans.", example: "Trough slabs were used in the industrial shed for column-free space." },
+    { term: "Stirrups", definition: "Closed-loop bars used in beams and columns to resist shear and confine core concrete.", example: "Stirrups were spaced at 100mm c/c near the beam supports to resist shear." }
+  ];
+  const form = document.getElementById('dictForm');
+      const resultDiv = document.getElementById('dictResult');
+      // Voice input
+      if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+        if (!document.getElementById('voiceBtn')) {
+          const voiceBtn = document.createElement('button');
+          voiceBtn.type = 'button';
+          voiceBtn.id = 'voiceBtn';
+          voiceBtn.textContent = '🎤 Speak';
+          voiceBtn.style.marginLeft = '12px';
+          form.querySelector('input').after(voiceBtn);
+          voiceBtn.onclick = function() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.onresult = function(event) {
+              const word = event.results[0][0].transcript.trim().toLowerCase();
+              document.getElementById('dictInput').value = word;
+              searchAndRespond(word);
+            };
+            recognition.start();
+          };
+        }
+      }
+      function searchAndRespond(term) {
+        // Remove trailing period from voice input (if any)
+        if (term.endsWith('.')) term = term.slice(0, -1);
+        // Find exact match (case-insensitive)
+        const found = dict.find(entry => entry.term.toLowerCase() === term);
+        let response = '';
+        if (found) {
+          response = `<b>${found.term}</b><br><b>Definition:</b> ${found.definition}<br><b>Example:</b> <i>${found.example}</i>`;
+        } else {
+          // Fuzzy: find terms that include the search term or are similar
+          const similar = dict.filter(entry => entry.term.toLowerCase().includes(term) || term.split(' ').some(w => entry.term.toLowerCase().includes(w)));
+          if (similar.length > 0) {
+            response = `Term not found. Did you mean:<ul>` + similar.map(entry => `<li><b>${entry.term}</b><br><b>Definition:</b> ${entry.definition}<br><b>Example:</b> <i>${entry.example}</i></li>`).join('') + '</ul>';
+          } else {
+            // Suggest a random word if no close match
+            const suggestion = dict[Math.floor(Math.random()*dict.length)];
+            response = `Term not found. Try another civil engineering term.<br>Example:<br><b>${suggestion.term}</b><br><b>Definition:</b> ${suggestion.definition}<br><b>Example:</b> <i>${suggestion.example}</i>`;
+          }
+        }
+        resultDiv.innerHTML = response;
+        // Read aloud with female voice
+        if ('speechSynthesis' in window) {
+          // Remove periods from speech for smoother voice
+          let speakText = resultDiv.textContent.replace(/\./g, '');
+          const utter = new SpeechSynthesisUtterance(speakText);
+          utter.lang = 'en-US';
+          const voices = window.speechSynthesis.getVoices();
+          const lady = voices.find(v => v.lang.startsWith('en') && (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('woman') || v.name.toLowerCase().includes('susan') || v.name.toLowerCase().includes('zira') || v.name.toLowerCase().includes('emma') || v.name.toLowerCase().includes('linda') || v.name.toLowerCase().includes('samantha')));
+          if (lady) utter.voice = lady;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utter);
+        }
+      }
+      if(form) {
+        form.onsubmit = function(e) {
+          e.preventDefault();
+          const term = document.getElementById('dictInput').value.trim().toLowerCase();
+          searchAndRespond(term);
+        }
+      }
+    }
+    // Initial load
+    showTab('calc');
+  </script>
+</body>
+</html>
